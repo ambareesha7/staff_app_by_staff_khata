@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:staff_app_by_staff_khata/main.dart';
@@ -129,10 +130,14 @@ void main() {
       },
     );
 
-    final provider = StaffAppProvider(apiService: api);
-    addTearDown(provider.dispose);
-
-    await tester.pumpWidget(StaffCompanionApp(provider: provider));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          staffApiServiceProvider.overrideWithValue(api),
+        ],
+        child: const StaffCompanionApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // 1. Login via API URL + Employee ID

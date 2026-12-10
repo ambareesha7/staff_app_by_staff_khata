@@ -1,44 +1,43 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/attendance_entry.dart';
 import '../models/staff_profile.dart';
 import '../providers/staff_app_provider.dart';
 import '../widgets/monthly_attendance_calendar.dart';
 
-class AttendanceCalendarScreen extends StatefulWidget {
-  const AttendanceCalendarScreen({super.key});
-
+class _AttendanceMonthNotifier extends Notifier<({int year, int month})> {
   @override
-  State<AttendanceCalendarScreen> createState() =>
-      _AttendanceCalendarScreenState();
+  ({int year, int month}) build() {
+    final now = DateTime.now();
+    return (year: now.year, month: now.month);
+  }
+
+  void previousMonth() {
+    if (state.month == 1) {
+      state = (year: state.year - 1, month: 12);
+    } else {
+      state = (year: state.year, month: state.month - 1);
+    }
+  }
+
+  void nextMonth() {
+    if (state.month == 12) {
+      state = (year: state.year + 1, month: 1);
+    } else {
+      state = (year: state.year, month: state.month + 1);
+    }
+  }
 }
 
-class _AttendanceCalendarScreenState extends State<AttendanceCalendarScreen> {
-  int _selectedMonth = DateTime.now().month;
-  int _selectedYear = DateTime.now().year;
+final _attendanceMonthProvider =
+    NotifierProvider<_AttendanceMonthNotifier, ({int year, int month})>(
+  _AttendanceMonthNotifier.new,
+);
 
-  void _previousMonth() {
-    setState(() {
-      if (_selectedMonth == 1) {
-        _selectedMonth = 12;
-        _selectedYear--;
-      } else {
-        _selectedMonth--;
-      }
-    });
-  }
+class AttendanceCalendarScreen extends ConsumerWidget {
+  const AttendanceCalendarScreen({super.key});
 
-  void _nextMonth() {
-    setState(() {
-      if (_selectedMonth == 12) {
-        _selectedMonth = 1;
-        _selectedYear++;
-      } else {
-        _selectedMonth++;
-      }
-    });
-  }
-
-  String get _monthName {
+  String _monthName(int year, int month) {
     const months = [
       'January',
       'February',
@@ -53,7 +52,7 @@ class _AttendanceCalendarScreenState extends State<AttendanceCalendarScreen> {
       'November',
       'December',
     ];
-    return '${months[_selectedMonth - 1]} $_selectedYear';
+    return '${months[month - 1]} $year';
   }
 
   Future<void> _showDaySummary(
@@ -156,11 +155,16 @@ class _AttendanceCalendarScreenState extends State<AttendanceCalendarScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.staffApp;
-    final profile = app.profile!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(staffAppProvider);
+    final profile = app.profile;
+    if (profile == null) {
+      return const SizedBox.shrink();
+    }
+    final selected = ref.watch(_attendanceMonthProvider);
+    final monthNotifier = ref.read(_attendanceMonthProvider.notifier);
     final monthRecords =
-        app.getAttendanceForMonth(_selectedYear, _selectedMonth);
+        app.getAttendanceForMonth(selected.year, selected.month);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -169,11 +173,11 @@ class _AttendanceCalendarScreenState extends State<AttendanceCalendarScreen> {
           children: [
             IconButton(
               icon: const Icon(Icons.chevron_left_rounded),
-              onPressed: _previousMonth,
+              onPressed: monthNotifier.previousMonth,
             ),
             Expanded(
               child: Text(
-                _monthName,
+                _monthName(selected.year, selected.month),
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style:
@@ -182,15 +186,15 @@ class _AttendanceCalendarScreenState extends State<AttendanceCalendarScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right_rounded),
-              onPressed: _nextMonth,
+              onPressed: monthNotifier.nextMonth,
             ),
           ],
         ),
         const SizedBox(height: 8),
         MonthlyAttendanceCalendar(
           profile: profile,
-          year: _selectedYear,
-          month: _selectedMonth,
+          year: selected.year,
+          month: selected.month,
           records: monthRecords,
           onDayTap: (date, entry) =>
               _showDaySummary(context, profile, date, entry),

@@ -1,13 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/attendance_entry.dart';
 import '../models/salary_slip_model.dart';
 import '../providers/staff_app_provider.dart';
 import '../theme/app_colors.dart';
 
-class HomeDashboardScreen extends StatelessWidget {
+class HomeDashboardScreen extends ConsumerWidget {
   const HomeDashboardScreen({super.key});
 
-  Future<void> _handlePunch(BuildContext context, bool isCheckIn) async {
+  Future<void> _handlePunch(
+    BuildContext context,
+    WidgetRef ref,
+    bool isCheckIn,
+  ) async {
     final remarks = await showDialog<String>(
       context: context,
       builder: (_) => _PunchConfirmDialog(isCheckIn: isCheckIn),
@@ -16,7 +21,7 @@ class HomeDashboardScreen extends StatelessWidget {
     if (remarks == null || !context.mounted) return;
 
     try {
-      await context.staffApp.submitSelfPunch(
+      await ref.read(staffAppProvider.notifier).submitSelfPunch(
         isCheckIn: isCheckIn,
         remarks: remarks,
       );
@@ -43,7 +48,10 @@ class HomeDashboardScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _showApplyLeaveDialog(BuildContext context) async {
+  Future<void> _showApplyLeaveDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final result = await showDialog<
         ({String leaveType, DateTime fromDate, DateTime toDate, String reason})>(
       context: context,
@@ -53,7 +61,7 @@ class HomeDashboardScreen extends StatelessWidget {
     if (result == null || !context.mounted) return;
 
     try {
-      await context.staffApp.submitLeaveRequest(
+      await ref.read(staffAppProvider.notifier).submitLeaveRequest(
         leaveType: result.leaveType,
         fromDate: result.fromDate,
         toDate: result.toDate,
@@ -79,9 +87,12 @@ class HomeDashboardScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.staffApp;
-    final profile = app.profile!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(staffAppProvider);
+    final profile = app.profile;
+    if (profile == null) {
+      return const SizedBox.shrink();
+    }
     final now = DateTime.now();
     final monthLogs = app.getAttendanceForMonth(now.year, now.month);
     final today = app.todayAttendance;
@@ -195,13 +206,13 @@ class HomeDashboardScreen extends StatelessWidget {
                   children: [
                     ElevatedButton.icon(
                       onPressed:
-                          app.isBusy ? null : () => _handlePunch(context, true),
+                          app.isBusy ? null : () => _handlePunch(context, ref, true),
                       icon: const Icon(Icons.login_rounded, size: 18),
                       label: const Text('Check In'),
                     ),
                     OutlinedButton.icon(
                       onPressed:
-                          app.isBusy ? null : () => _handlePunch(context, false),
+                          app.isBusy ? null : () => _handlePunch(context, ref, false),
                       icon: const Icon(Icons.logout_rounded, size: 18),
                       label: const Text('Check Out'),
                     ),
@@ -276,7 +287,9 @@ class HomeDashboardScreen extends StatelessWidget {
                     const SizedBox(width: 8),
                     FilledButton.tonalIcon(
                       onPressed:
-                          app.isBusy ? null : () => _showApplyLeaveDialog(context),
+                          app.isBusy
+                              ? null
+                              : () => _showApplyLeaveDialog(context, ref),
                       icon: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Apply Leave'),
                     ),

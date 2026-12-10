@@ -1,50 +1,52 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/attendance_entry.dart';
 import '../models/salary_slip_model.dart';
 import '../models/staff_profile.dart';
 import '../services/staff_api_service.dart';
 
-class StaffAppProvider extends ChangeNotifier {
-  final StaffApiService _apiService;
+final staffApiServiceProvider = Provider<StaffApiService>((ref) {
+  return StaffApiService();
+});
 
-  String _serverBaseUrl = '';
-  String _authToken = '';
-  String _businessName = 'StaffKhata';
-  String _currencySymbol = '₹';
-  ThemeMode _themeMode = ThemeMode.light;
+class StaffAppState {
+  final String serverBaseUrl;
+  final String authToken;
+  final String businessName;
+  final String currencySymbol;
+  final ThemeMode themeMode;
 
-  StaffProfile? _profile;
-  List<StaffAttendanceEntry> _attendance = const [];
-  List<StaffSalarySlip> _salarySlips = const [];
-  List<StaffAdvanceEntry> _advances = const [];
-  List<StaffDocument> _documents = const [];
-  List<StaffLeaveRequest> _leaveRequests = const [];
+  final StaffProfile? profile;
+  final List<StaffAttendanceEntry> attendance;
+  final List<StaffSalarySlip> salarySlips;
+  final List<StaffAdvanceEntry> advances;
+  final List<StaffDocument> documents;
+  final List<StaffLeaveRequest> leaveRequests;
 
-  bool _isBusy = false;
-  DateTime? _lastSyncedAt;
+  final bool isBusy;
+  final DateTime? lastSyncedAt;
 
-  StaffAppProvider({StaffApiService? apiService})
-      : _apiService = apiService ?? StaffApiService();
+  const StaffAppState({
+    this.serverBaseUrl = '',
+    this.authToken = '',
+    this.businessName = 'StaffKhata',
+    this.currencySymbol = '₹',
+    this.themeMode = ThemeMode.light,
+    this.profile,
+    this.attendance = const [],
+    this.salarySlips = const [],
+    this.advances = const [],
+    this.documents = const [],
+    this.leaveRequests = const [],
+    this.isBusy = false,
+    this.lastSyncedAt,
+  });
 
-  bool get isAuthenticated => _profile != null;
-  bool get isBusy => _isBusy;
-  String get serverBaseUrl => _serverBaseUrl;
-  String get authToken => _authToken;
-  String get businessName => _businessName;
-  String get currencySymbol => _currencySymbol;
-  ThemeMode get themeMode => _themeMode;
-  DateTime? get lastSyncedAt => _lastSyncedAt;
-
-  StaffProfile? get profile => _profile;
-  List<StaffAttendanceEntry> get attendance => _attendance;
-  List<StaffSalarySlip> get salarySlips => _salarySlips;
-  List<StaffAdvanceEntry> get advances => _advances;
-  List<StaffDocument> get documents => _documents;
-  List<StaffLeaveRequest> get leaveRequests => _leaveRequests;
+  bool get isAuthenticated => profile != null;
 
   double get outstandingAdvanceBalance {
     var balance = 0.0;
-    for (final a in _advances) {
+    for (final a in advances) {
       if (a.type == StaffAdvanceType.given) {
         balance += a.amount;
       } else {
@@ -55,17 +57,17 @@ class StaffAppProvider extends ChangeNotifier {
   }
 
   int get pendingLeavesCount =>
-      _leaveRequests.where((l) => l.status == LeaveStatus.pending).length;
+      leaveRequests.where((l) => l.status == LeaveStatus.pending).length;
 
   List<StaffAttendanceEntry> getAttendanceForMonth(int year, int month) {
-    return _attendance
+    return attendance
         .where((e) => e.date.year == year && e.date.month == month)
         .toList();
   }
 
   StaffAttendanceEntry? get todayAttendance {
     final now = DateTime.now();
-    for (final e in _attendance) {
+    for (final e in attendance) {
       if (e.date.year == now.year &&
           e.date.month == now.month &&
           e.date.day == now.day) {
@@ -75,10 +77,53 @@ class StaffAppProvider extends ChangeNotifier {
     return null;
   }
 
+  StaffAppState copyWith({
+    String? serverBaseUrl,
+    String? authToken,
+    String? businessName,
+    String? currencySymbol,
+    ThemeMode? themeMode,
+    StaffProfile? profile,
+    bool clearProfile = false,
+    List<StaffAttendanceEntry>? attendance,
+    List<StaffSalarySlip>? salarySlips,
+    List<StaffAdvanceEntry>? advances,
+    List<StaffDocument>? documents,
+    List<StaffLeaveRequest>? leaveRequests,
+    bool? isBusy,
+    DateTime? lastSyncedAt,
+    bool clearLastSyncedAt = false,
+  }) {
+    return StaffAppState(
+      serverBaseUrl: serverBaseUrl ?? this.serverBaseUrl,
+      authToken: authToken ?? this.authToken,
+      businessName: businessName ?? this.businessName,
+      currencySymbol: currencySymbol ?? this.currencySymbol,
+      themeMode: themeMode ?? this.themeMode,
+      profile: clearProfile ? null : (profile ?? this.profile),
+      attendance: attendance ?? this.attendance,
+      salarySlips: salarySlips ?? this.salarySlips,
+      advances: advances ?? this.advances,
+      documents: documents ?? this.documents,
+      leaveRequests: leaveRequests ?? this.leaveRequests,
+      isBusy: isBusy ?? this.isBusy,
+      lastSyncedAt:
+          clearLastSyncedAt ? null : (lastSyncedAt ?? this.lastSyncedAt),
+    );
+  }
+}
+
+class StaffAppNotifier extends Notifier<StaffAppState> {
+  @override
+  StaffAppState build() => const StaffAppState();
+
+  StaffApiService get _apiService => ref.read(staffApiServiceProvider);
+
   void toggleTheme() {
-    _themeMode =
-        _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    notifyListeners();
+    state = state.copyWith(
+      themeMode:
+          state.themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light,
+    );
   }
 
   Future<void> login({
@@ -86,39 +131,38 @@ class StaffAppProvider extends ChangeNotifier {
     required String employeeId,
     String pin = '',
   }) async {
-    _isBusy = true;
-    notifyListeners();
+    state = state.copyWith(isBusy: true);
     try {
       final bundle = await _apiService.loginAndFetchPortal(
         baseUrl: serverUrl,
         identifier: employeeId,
         pin: pin,
       );
-      _serverBaseUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
-      _applyBundle(bundle);
+      final normalizedUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
+      state = _applyBundle(
+        state.copyWith(serverBaseUrl: normalizedUrl),
+        bundle,
+      );
     } finally {
-      _isBusy = false;
-      notifyListeners();
+      state = state.copyWith(isBusy: false);
     }
   }
 
   Future<void> refreshAll() async {
-    final prof = _profile;
-    if (prof == null || _serverBaseUrl.isEmpty) return;
-    _isBusy = true;
-    notifyListeners();
+    final prof = state.profile;
+    if (prof == null || state.serverBaseUrl.isEmpty) return;
+    state = state.copyWith(isBusy: true);
     try {
       final bundle = await _apiService.refreshPortal(
-        baseUrl: _serverBaseUrl,
+        baseUrl: state.serverBaseUrl,
         employeeId: prof.employeeId,
-        authToken: _authToken,
-        businessName: _businessName,
-        currencySymbol: _currencySymbol,
+        authToken: state.authToken,
+        businessName: state.businessName,
+        currencySymbol: state.currencySymbol,
       );
-      _applyBundle(bundle);
+      state = _applyBundle(state, bundle);
     } finally {
-      _isBusy = false;
-      notifyListeners();
+      state = state.copyWith(isBusy: false);
     }
   }
 
@@ -126,22 +170,21 @@ class StaffAppProvider extends ChangeNotifier {
     required bool isCheckIn,
     String remarks = '',
   }) async {
-    final prof = _profile;
+    final prof = state.profile;
     if (prof == null) {
       throw const StaffApiException('Not logged in.');
     }
-    _isBusy = true;
-    notifyListeners();
+    state = state.copyWith(isBusy: true);
     try {
       final entry = await _apiService.submitPunch(
-        baseUrl: _serverBaseUrl,
+        baseUrl: state.serverBaseUrl,
         employeeId: prof.employeeId,
         isCheckIn: isCheckIn,
         remarks: remarks,
-        authToken: _authToken,
+        authToken: state.authToken,
       );
 
-      final updated = List<StaffAttendanceEntry>.from(_attendance);
+      final updated = List<StaffAttendanceEntry>.from(state.attendance);
       final idx = updated.indexWhere((e) =>
           e.date.year == entry.date.year &&
           e.date.month == entry.date.month &&
@@ -164,11 +207,10 @@ class StaffAppProvider extends ChangeNotifier {
       } else {
         updated.insert(0, entry);
       }
-      _attendance = updated;
+      state = state.copyWith(attendance: updated);
       return entry;
     } finally {
-      _isBusy = false;
-      notifyListeners();
+      state = state.copyWith(isBusy: false);
     }
   }
 
@@ -178,72 +220,59 @@ class StaffAppProvider extends ChangeNotifier {
     required DateTime toDate,
     required String reason,
   }) async {
-    final prof = _profile;
+    final prof = state.profile;
     if (prof == null) {
       throw const StaffApiException('Not logged in.');
     }
-    _isBusy = true;
-    notifyListeners();
+    state = state.copyWith(isBusy: true);
     try {
       final created = await _apiService.submitLeaveRequest(
-        baseUrl: _serverBaseUrl,
+        baseUrl: state.serverBaseUrl,
         employeeId: prof.employeeId,
         leaveType: leaveType,
         fromDate: fromDate,
         toDate: toDate,
         reason: reason,
-        authToken: _authToken,
+        authToken: state.authToken,
       );
-      _leaveRequests = [created, ..._leaveRequests];
+      state = state.copyWith(
+        leaveRequests: [created, ...state.leaveRequests],
+      );
       return created;
     } finally {
-      _isBusy = false;
-      notifyListeners();
+      state = state.copyWith(isBusy: false);
     }
   }
 
   void logout() {
-    _profile = null;
-    _authToken = '';
-    _attendance = const [];
-    _salarySlips = const [];
-    _advances = const [];
-    _documents = const [];
-    _leaveRequests = const [];
-    _lastSyncedAt = null;
-    notifyListeners();
+    state = state.copyWith(
+      clearProfile: true,
+      authToken: '',
+      attendance: const [],
+      salarySlips: const [],
+      advances: const [],
+      documents: const [],
+      leaveRequests: const [],
+      clearLastSyncedAt: true,
+    );
   }
 
-  void _applyBundle(StaffPortalBundle bundle) {
-    _businessName = bundle.businessName;
-    _currencySymbol = bundle.currencySymbol;
-    if (bundle.authToken.isNotEmpty) {
-      _authToken = bundle.authToken;
-    }
-    _profile = bundle.profile;
-    _attendance = bundle.attendance;
-    _salarySlips = bundle.salarySlips;
-    _advances = bundle.advances;
-    _documents = bundle.documents;
-    _leaveRequests = bundle.leaveRequests;
-    _lastSyncedAt = DateTime.now();
-  }
-}
-
-class StaffAppScope extends InheritedNotifier<StaffAppProvider> {
-  const StaffAppScope({
-    super.key,
-    required StaffAppProvider notifier,
-    required super.child,
-  }) : super(notifier: notifier);
-
-  static StaffAppProvider of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<StaffAppScope>();
-    assert(scope != null, 'No StaffAppScope found in context');
-    return scope!.notifier!;
+  StaffAppState _applyBundle(StaffAppState current, StaffPortalBundle bundle) {
+    return current.copyWith(
+      businessName: bundle.businessName,
+      currencySymbol: bundle.currencySymbol,
+      authToken:
+          bundle.authToken.isNotEmpty ? bundle.authToken : current.authToken,
+      profile: bundle.profile,
+      attendance: bundle.attendance,
+      salarySlips: bundle.salarySlips,
+      advances: bundle.advances,
+      documents: bundle.documents,
+      leaveRequests: bundle.leaveRequests,
+      lastSyncedAt: DateTime.now(),
+    );
   }
 }
 
-extension StaffAppContextX on BuildContext {
-  StaffAppProvider get staffApp => StaffAppScope.of(this);
-}
+final staffAppProvider =
+    NotifierProvider<StaffAppNotifier, StaffAppState>(StaffAppNotifier.new);

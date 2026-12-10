@@ -1,9 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/staff_profile.dart';
 import '../providers/staff_app_provider.dart';
 import '../theme/app_colors.dart';
 
-class ProfileAndDocsScreen extends StatelessWidget {
+class ProfileAndDocsScreen extends ConsumerWidget {
   const ProfileAndDocsScreen({super.key});
 
   Future<void> _showDocumentDialog(
@@ -38,9 +39,12 @@ class ProfileAndDocsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.staffApp;
-    final profile = app.profile!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(staffAppProvider);
+    final profile = app.profile;
+    if (profile == null) {
+      return const SizedBox.shrink();
+    }
     final docs = app.documents;
     final currency = app.currencySymbol;
 
@@ -266,7 +270,7 @@ class ProfileAndDocsScreen extends StatelessWidget {
                 _kvRow('Connected Server', app.serverBaseUrl),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => app.logout(),
+                  onPressed: () => ref.read(staffAppProvider.notifier).logout(),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.absent,
                     side: const BorderSide(color: AppColors.absent),

@@ -1,58 +1,32 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'providers/staff_app_provider.dart';
-import 'screens/login_screen.dart';
-import 'screens/main_shell_screen.dart';
+import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
 void main() {
-  runApp(const StaffCompanionApp());
+  runApp(
+    const ProviderScope(
+      child: StaffCompanionApp(),
+    ),
+  );
 }
 
-class StaffCompanionApp extends StatefulWidget {
-  final StaffAppProvider? provider;
-
-  const StaffCompanionApp({super.key, this.provider});
+class StaffCompanionApp extends ConsumerWidget {
+  const StaffCompanionApp({super.key});
 
   @override
-  State<StaffCompanionApp> createState() => _StaffCompanionAppState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(staffAppProvider.select((s) => s.themeMode));
+    final router = ref.watch(appRouterProvider);
 
-class _StaffCompanionAppState extends State<StaffCompanionApp> {
-  late final StaffAppProvider _provider;
-  late final bool _ownsProvider;
-
-  @override
-  void initState() {
-    super.initState();
-    _ownsProvider = widget.provider == null;
-    _provider = widget.provider ?? StaffAppProvider();
-  }
-
-  @override
-  void dispose() {
-    if (_ownsProvider) _provider.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return StaffAppScope(
-      notifier: _provider,
-      child: AnimatedBuilder(
-        animation: _provider,
-        builder: (context, _) {
-          return MaterialApp(
-            title: 'StaffKhata Employee',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: _provider.themeMode,
-            home: _provider.isAuthenticated
-                ? const MainShellScreen()
-                : const LoginScreen(),
-          );
-        },
-      ),
+    return MaterialApp.router(
+      title: 'StaffKhata Employee',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
+      routerConfig: router,
     );
   }
 }

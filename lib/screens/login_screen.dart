@@ -1,16 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../providers/staff_app_provider.dart';
 import '../services/staff_api_service.dart';
 import '../theme/app_colors.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _serverController = TextEditingController();
   final _employeeIdController = TextEditingController();
@@ -32,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _errorMessage = null);
 
     try {
-      await context.staffApp.login(
+      await ref.read(staffAppProvider.notifier).login(
         serverUrl: _serverController.text.trim(),
         employeeId: _employeeIdController.text.trim(),
         pin: _pinController.text.trim(),
@@ -45,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isBusy = context.staffApp.isBusy;
+    final isBusy = ref.watch(staffAppProvider.select((s) => s.isBusy));
 
     return Scaffold(
       body: SafeArea(

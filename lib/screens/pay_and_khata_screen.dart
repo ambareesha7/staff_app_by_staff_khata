@@ -1,17 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/salary_slip_model.dart';
 import '../providers/staff_app_provider.dart';
 import '../theme/app_colors.dart';
 
-class PayAndKhataScreen extends StatefulWidget {
-  const PayAndKhataScreen({super.key});
-
+class _PaySegmentNotifier extends Notifier<int> {
   @override
-  State<PayAndKhataScreen> createState() => _PayAndKhataScreenState();
+  int build() => 0;
+
+  void select(int index) => state = index;
 }
 
-class _PayAndKhataScreenState extends State<PayAndKhataScreen> {
-  int _selectedSegment = 0; // 0 = Salary Slips, 1 = Advance Khata
+final _paySegmentProvider = NotifierProvider<_PaySegmentNotifier, int>(
+  _PaySegmentNotifier.new,
+);
+
+class PayAndKhataScreen extends ConsumerWidget {
+  const PayAndKhataScreen({super.key});
 
   Future<void> _showSlipDetailDialog(
     BuildContext context,
@@ -87,9 +92,14 @@ class _PayAndKhataScreenState extends State<PayAndKhataScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.staffApp;
-    final profile = app.profile!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(staffAppProvider);
+    final profile = app.profile;
+    if (profile == null) {
+      return const SizedBox.shrink();
+    }
+    final selectedSegment = ref.watch(_paySegmentProvider);
+    final segmentNotifier = ref.read(_paySegmentProvider.notifier);
     final currency = app.currencySymbol;
     final slips = app.salarySlips;
     final advances = app.advances;
@@ -104,18 +114,18 @@ class _PayAndKhataScreenState extends State<PayAndKhataScreen> {
           children: [
             ChoiceChip(
               label: Text('Salary Slips (${slips.length})'),
-              selected: _selectedSegment == 0,
-              onSelected: (_) => setState(() => _selectedSegment = 0),
+              selected: selectedSegment == 0,
+              onSelected: (_) => segmentNotifier.select(0),
             ),
             ChoiceChip(
               label: Text('Advance Khata (${advances.length})'),
-              selected: _selectedSegment == 1,
-              onSelected: (_) => setState(() => _selectedSegment = 1),
+              selected: selectedSegment == 1,
+              onSelected: (_) => segmentNotifier.select(1),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        if (_selectedSegment == 0) ...[
+        if (selectedSegment == 0) ...[
           if (slips.isEmpty)
             const Card(
               child: Padding(

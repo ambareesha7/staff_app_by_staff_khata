@@ -1,32 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../providers/staff_app_provider.dart';
 import '../theme/app_colors.dart';
-import 'attendance_calendar_screen.dart';
-import 'home_dashboard_screen.dart';
-import 'pay_and_khata_screen.dart';
-import 'profile_and_docs_screen.dart';
 
-class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key});
+class MainShellScreen extends ConsumerWidget {
+  final StatefulNavigationShell navigationShell;
 
-  @override
-  State<MainShellScreen> createState() => _MainShellScreenState();
-}
+  const MainShellScreen({
+    super.key,
+    required this.navigationShell,
+  });
 
-class _MainShellScreenState extends State<MainShellScreen> {
-  int _selectedIndex = 0;
-
-  final List<Widget> _pages = const [
-    HomeDashboardScreen(),
-    AttendanceCalendarScreen(),
-    PayAndKhataScreen(),
-    ProfileAndDocsScreen(),
-  ];
-
-  Future<void> _refreshData() async {
+  Future<void> _refreshData(BuildContext context, WidgetRef ref) async {
     try {
-      await context.staffApp.refreshAll();
-      if (!mounted) return;
+      await ref.read(staffAppProvider.notifier).refreshAll();
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Synced latest data from server'),
@@ -34,7 +23,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
         ),
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString()),
@@ -46,9 +35,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.staffApp;
-    final profile = app.profile!;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(staffAppProvider);
+    final profile = app.profile;
+    if (profile == null) {
+      return const SizedBox.shrink();
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -77,7 +69,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   )
                 : const Icon(Icons.sync_rounded),
             tooltip: 'Sync Data',
-            onPressed: app.isBusy ? null : _refreshData,
+            onPressed: app.isBusy ? null : () => _refreshData(context, ref),
           ),
           IconButton(
             icon: Icon(
@@ -86,17 +78,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   : Icons.dark_mode_outlined,
             ),
             tooltip: 'Toggle Theme',
-            onPressed: app.toggleTheme,
+            onPressed: ref.read(staffAppProvider.notifier).toggleTheme,
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
+      body: navigationShell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (idx) => navigationShell.goBranch(
+          idx,
+          initialLocation: idx == navigationShell.currentIndex,
+        ),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
