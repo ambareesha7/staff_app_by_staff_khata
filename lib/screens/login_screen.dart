@@ -184,6 +184,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   : const Icon(Icons.login_rounded),
                               label: Text(isBusy ? 'Signing In...' : 'Sign In'),
                             ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: isBusy
+                                  ? null
+                                  : () => ref
+                                      .read(staffAppProvider.notifier)
+                                      .loginWithDummyData(),
+                              icon: const Icon(Icons.science_outlined),
+                              label: const Text('Continue with Demo Data'),
+                            ),
                           ],
                         ),
                       ),

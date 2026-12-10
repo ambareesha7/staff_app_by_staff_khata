@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:staff_app_by_staff_khata/database/app_database.dart';
 import 'package:staff_app_by_staff_khata/main.dart';
 import 'package:staff_app_by_staff_khata/providers/staff_app_provider.dart';
 import 'package:staff_app_by_staff_khata/services/staff_api_service.dart';
@@ -130,10 +132,14 @@ void main() {
       },
     );
 
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           staffApiServiceProvider.overrideWithValue(api),
+          appDatabaseProvider.overrideWithValue(db),
         ],
         child: const StaffCompanionApp(),
       ),
@@ -233,5 +239,31 @@ void main() {
     await tester.tap(find.text('Sign Out'));
     await tester.pumpAndSettle();
     expect(find.text('StaffKhata Employee Portal'), findsOneWidget);
+  });
+
+  testWidgets('Demo login button populates dummy data and supports check-in',
+      (WidgetTester tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+        ],
+        child: const StaffCompanionApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Continue with Demo Data'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hello, Rahul Sharma'), findsOneWidget);
+    await tester.tap(find.text('Check In'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check In Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in successfully!'), findsOneWidget);
   });
 }

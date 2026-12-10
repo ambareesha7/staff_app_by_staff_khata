@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import '../database/app_database.dart';
 import '../models/attendance_entry.dart';
 import '../models/salary_slip_model.dart';
 import '../models/staff_profile.dart';
@@ -7,6 +10,12 @@ import '../services/staff_api_service.dart';
 
 final staffApiServiceProvider = Provider<StaffApiService>((ref) {
   return StaffApiService();
+});
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
 });
 
 class StaffAppState {
@@ -114,16 +123,49 @@ class StaffAppState {
 }
 
 class StaffAppNotifier extends Notifier<StaffAppState> {
+  static const demoServerUrl = 'demo://local';
+  bool _hasUserMutated = false;
+
+  bool get _isDemoSession => state.serverBaseUrl == demoServerUrl;
+
   @override
-  StaffAppState build() => const StaffAppState();
+  StaffAppState build() {
+    Future.microtask(hydrateFromCache);
+    return const StaffAppState();
+  }
 
   StaffApiService get _apiService => ref.read(staffApiServiceProvider);
+  AppDatabase get _db => ref.read(appDatabaseProvider);
+
+  Future<void> hydrateFromCache() async {
+    try {
+      final cached = await _db.loadCachedSession();
+      if (cached == null || _hasUserMutated || !ref.mounted) return;
+      state = state.copyWith(
+        serverBaseUrl: cached.serverBaseUrl,
+        authToken: cached.authToken,
+        businessName: cached.businessName,
+        currencySymbol: cached.currencySymbol,
+        themeMode: cached.themeMode,
+        lastSyncedAt: cached.lastSyncedAt,
+        profile: cached.profile,
+        attendance: cached.attendance,
+        salarySlips: cached.salarySlips,
+        advances: cached.advances,
+        documents: cached.documents,
+        leaveRequests: cached.leaveRequests,
+      );
+    } catch (_) {
+      // Ignore cache read failures so the user can still sign in normally.
+    }
+  }
 
   void toggleTheme() {
-    state = state.copyWith(
-      themeMode:
-          state.themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light,
-    );
+    _hasUserMutated = true;
+    final nextMode =
+        state.themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    state = state.copyWith(themeMode: nextMode);
+    unawaited(_db.saveThemeMode(nextMode));
   }
 
   Future<void> login({
@@ -131,6 +173,7 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
     required String employeeId,
     String pin = '',
   }) async {
+    _hasUserMutated = true;
     state = state.copyWith(isBusy: true);
     try {
       final bundle = await _apiService.loginAndFetchPortal(
@@ -139,18 +182,186 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
         pin: pin,
       );
       final normalizedUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
-      state = _applyBundle(
+      final nextState = _applyBundle(
         state.copyWith(serverBaseUrl: normalizedUrl),
         bundle,
       );
+      state = nextState;
+      await _persistSnapshot(nextState);
     } finally {
       state = state.copyWith(isBusy: false);
     }
   }
 
+  Future<void> loginWithDummyData() async {
+    _hasUserMutated = true;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    DateTime monthDay(int day) {
+      final maxDay = DateTime(now.year, now.month + 1, 0).day;
+      final clamped = day.clamp(1, maxDay);
+      return DateTime(now.year, now.month, clamped);
+    }
+
+    final dummyAttendance = <StaffAttendanceEntry>[
+      for (var d = 1; d < today.day && d <= 12; d++)
+        if (monthDay(d).weekday == DateTime.sunday)
+          StaffAttendanceEntry(
+            id: 'demo_att_$d',
+            date: monthDay(d),
+            status: StaffAttendanceStatus.weeklyOff,
+          )
+        else if (d == 4)
+          StaffAttendanceEntry(
+            id: 'demo_att_$d',
+            date: monthDay(d),
+            status: StaffAttendanceStatus.halfDay,
+            checkInTime: DateTime(now.year, now.month, d, 9, 15),
+            checkOutTime: DateTime(now.year, now.month, d, 13, 30),
+            remarks: 'Half day leave',
+          )
+        else if (d == 8)
+          StaffAttendanceEntry(
+            id: 'demo_att_$d',
+            date: monthDay(d),
+            status: StaffAttendanceStatus.paidLeave,
+            remarks: 'Personal work',
+          )
+        else
+          StaffAttendanceEntry(
+            id: 'demo_att_$d',
+            date: monthDay(d),
+            status: StaffAttendanceStatus.present,
+            checkInTime: DateTime(now.year, now.month, d, 9, 0),
+            checkOutTime: DateTime(
+              now.year,
+              now.month,
+              d,
+              d.isEven ? 19 : 18,
+              0,
+            ),
+            overtimeHours: d.isEven ? 1.0 : 0.0,
+            deviceName: 'Main Gate Biometric',
+            verifyType: 'Fingerprint',
+          ),
+    ];
+
+    final prevMonth = now.month == 1 ? 12 : now.month - 1;
+    final prevMonthYear = now.month == 1 ? now.year - 1 : now.year;
+
+    final nextState = state.copyWith(
+      serverBaseUrl: demoServerUrl,
+      authToken: 'demo_token',
+      businessName: 'Apex Retail Store (Demo)',
+      currencySymbol: '₹',
+      lastSyncedAt: now,
+      profile: StaffProfile(
+        id: 'demo_emp_101',
+        employeeId: 'EMP-101',
+        name: 'Rahul Sharma',
+        phone: '9876543210',
+        role: 'Store Supervisor',
+        department: 'Operations',
+        salaryType: 'Monthly',
+        baseSalary: 24000,
+        expectedHoursPerDay: 8.0,
+        shiftStart: '09:00',
+        shiftEnd: '18:00',
+        isOvertimePayEnabled: true,
+        overtimeRate: 150,
+        joiningDate: DateTime(2024, 3, 15),
+        email: 'rahul.sharma@example.com',
+        gender: 'Male',
+        bloodGroup: 'O+',
+        aadhaarNumber: '123456789012',
+        panNumber: 'ABCDE1234F',
+        address: '42 MG Road, Bengaluru',
+        bankDetails: 'HDFC Bank · A/C 1234',
+        emergencyContact: '9123456780',
+        isActive: true,
+      ),
+      attendance: dummyAttendance,
+      salarySlips: [
+        StaffSalarySlip(
+          id: 'demo_slip_1',
+          month: prevMonth,
+          year: prevMonthYear,
+          payableDays: 28,
+          totalDays: 30,
+          overtimeHours: 6,
+          baseEarnings: 24000,
+          overtimeEarnings: 900,
+          bonuses: 500,
+          advanceDeductions: 1000,
+          grossSalary: 25400,
+          netPayable: 24400,
+          isPaid: true,
+          paidAt: DateTime(now.year, now.month, 2),
+          paymentMode: 'UPI',
+          referenceNumber: 'UTR99887766',
+        ),
+      ],
+      advances: [
+        StaffAdvanceEntry(
+          id: 'demo_adv_1',
+          date: DateTime(prevMonthYear, prevMonth, 12),
+          type: StaffAdvanceType.given,
+          amount: 3000,
+          paymentMode: 'Cash',
+          remarks: 'Medical expense',
+        ),
+        StaffAdvanceEntry(
+          id: 'demo_adv_2',
+          date: DateTime(now.year, now.month, 2),
+          type: StaffAdvanceType.repaid,
+          amount: 1000,
+          paymentMode: 'Salary Deduction',
+          remarks: 'Recovered in payslip',
+        ),
+      ],
+      documents: const [
+        StaffDocument(
+          id: 'demo_doc_1',
+          title: 'Aadhaar Card',
+          documentType: 'Identity',
+          fileName: 'aadhaar_rahul.pdf',
+          fileSizeBytes: 145200,
+        ),
+        StaffDocument(
+          id: 'demo_doc_2',
+          title: 'Offer Letter',
+          documentType: 'Employment',
+          fileName: 'offer_letter_emp101.pdf',
+          fileSizeBytes: 248000,
+        ),
+      ],
+      leaveRequests: [
+        StaffLeaveRequest(
+          id: 'demo_lv_1',
+          leaveType: 'Paid Leave',
+          fromDate: monthDay(8),
+          toDate: monthDay(8),
+          reason: 'Personal work',
+          status: LeaveStatus.approved,
+          createdAt: monthDay(2),
+        ),
+      ],
+    );
+
+    state = nextState;
+    await _persistSnapshot(nextState);
+  }
+
   Future<void> refreshAll() async {
     final prof = state.profile;
     if (prof == null || state.serverBaseUrl.isEmpty) return;
+    if (_isDemoSession) {
+      final nextState = state.copyWith(lastSyncedAt: DateTime.now());
+      state = nextState;
+      await _persistSnapshot(nextState);
+      return;
+    }
+    _hasUserMutated = true;
     state = state.copyWith(isBusy: true);
     try {
       final bundle = await _apiService.refreshPortal(
@@ -160,7 +371,9 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
         businessName: state.businessName,
         currencySymbol: state.currencySymbol,
       );
-      state = _applyBundle(state, bundle);
+      final nextState = _applyBundle(state, bundle);
+      state = nextState;
+      await _persistSnapshot(nextState);
     } finally {
       state = state.copyWith(isBusy: false);
     }
@@ -174,24 +387,38 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
     if (prof == null) {
       throw const StaffApiException('Not logged in.');
     }
+    _hasUserMutated = true;
     state = state.copyWith(isBusy: true);
     try {
-      final entry = await _apiService.submitPunch(
-        baseUrl: state.serverBaseUrl,
-        employeeId: prof.employeeId,
-        isCheckIn: isCheckIn,
-        remarks: remarks,
-        authToken: state.authToken,
-      );
+      final now = DateTime.now();
+      final entry = _isDemoSession
+          ? StaffAttendanceEntry(
+              id: 'demo_att_${now.year}_${now.month}_${now.day}',
+              date: DateTime(now.year, now.month, now.day),
+              status: StaffAttendanceStatus.present,
+              checkInTime: isCheckIn ? now : null,
+              checkOutTime: isCheckIn ? null : now,
+              remarks: remarks,
+              deviceName: 'Mobile App (Demo)',
+              verifyType: 'Self Punch',
+            )
+          : await _apiService.submitPunch(
+              baseUrl: state.serverBaseUrl,
+              employeeId: prof.employeeId,
+              isCheckIn: isCheckIn,
+              remarks: remarks,
+              authToken: state.authToken,
+            );
 
       final updated = List<StaffAttendanceEntry>.from(state.attendance);
       final idx = updated.indexWhere((e) =>
           e.date.year == entry.date.year &&
           e.date.month == entry.date.month &&
           e.date.day == entry.date.day);
+      late final StaffAttendanceEntry persistedEntry;
       if (idx >= 0) {
         final prev = updated[idx];
-        updated[idx] = StaffAttendanceEntry(
+        persistedEntry = StaffAttendanceEntry(
           id: entry.id,
           date: entry.date,
           status: entry.status,
@@ -204,10 +431,13 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
           verifyType:
               entry.verifyType.isNotEmpty ? entry.verifyType : prev.verifyType,
         );
+        updated[idx] = persistedEntry;
       } else {
-        updated.insert(0, entry);
+        persistedEntry = entry;
+        updated.insert(0, persistedEntry);
       }
       state = state.copyWith(attendance: updated);
+      await _db.upsertAttendanceEntry(persistedEntry);
       return entry;
     } finally {
       state = state.copyWith(isBusy: false);
@@ -224,20 +454,32 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
     if (prof == null) {
       throw const StaffApiException('Not logged in.');
     }
+    _hasUserMutated = true;
     state = state.copyWith(isBusy: true);
     try {
-      final created = await _apiService.submitLeaveRequest(
-        baseUrl: state.serverBaseUrl,
-        employeeId: prof.employeeId,
-        leaveType: leaveType,
-        fromDate: fromDate,
-        toDate: toDate,
-        reason: reason,
-        authToken: state.authToken,
-      );
+      final created = _isDemoSession
+          ? StaffLeaveRequest(
+              id: 'demo_lv_${DateTime.now().millisecondsSinceEpoch}',
+              leaveType: leaveType,
+              fromDate: DateTime(fromDate.year, fromDate.month, fromDate.day),
+              toDate: DateTime(toDate.year, toDate.month, toDate.day),
+              reason: reason,
+              status: LeaveStatus.pending,
+              createdAt: DateTime.now(),
+            )
+          : await _apiService.submitLeaveRequest(
+              baseUrl: state.serverBaseUrl,
+              employeeId: prof.employeeId,
+              leaveType: leaveType,
+              fromDate: fromDate,
+              toDate: toDate,
+              reason: reason,
+              authToken: state.authToken,
+            );
       state = state.copyWith(
         leaveRequests: [created, ...state.leaveRequests],
       );
+      await _db.upsertLeaveRequest(created);
       return created;
     } finally {
       state = state.copyWith(isBusy: false);
@@ -245,6 +487,7 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
   }
 
   void logout() {
+    _hasUserMutated = true;
     state = state.copyWith(
       clearProfile: true,
       authToken: '',
@@ -254,6 +497,26 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
       documents: const [],
       leaveRequests: const [],
       clearLastSyncedAt: true,
+    );
+    unawaited(_db.clearSessionData());
+  }
+
+  Future<void> _persistSnapshot(StaffAppState target) async {
+    final prof = target.profile;
+    if (prof == null) return;
+    await _db.savePortalSnapshot(
+      serverBaseUrl: target.serverBaseUrl,
+      authToken: target.authToken,
+      businessName: target.businessName,
+      currencySymbol: target.currencySymbol,
+      themeMode: target.themeMode,
+      lastSyncedAt: target.lastSyncedAt,
+      profile: prof,
+      attendance: target.attendance,
+      salarySlips: target.salarySlips,
+      advances: target.advances,
+      documents: target.documents,
+      leaveRequests: target.leaveRequests,
     );
   }
 
