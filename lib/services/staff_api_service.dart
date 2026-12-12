@@ -238,6 +238,11 @@ class StaffApiService {
     double? faceMatchScore,
     String? faceImageBase64,
     String verifyType = 'App Punch',
+    double? latitude,
+    double? longitude,
+    String? locationName,
+    double? accuracyMeters,
+    bool? isWithinGeofence,
   }) async {
     final ts = timestamp ?? DateTime.now();
     final uri = _endpoint(baseUrl, '/api/staff/punch');
@@ -255,6 +260,11 @@ class StaffApiService {
         'faceMatchScore': ?faceMatchScore,
         if (faceImageBase64 != null && faceImageBase64.isNotEmpty)
           'faceImageBase64': faceImageBase64,
+        'latitude': ?latitude,
+        'longitude': ?longitude,
+        'locationName': ?locationName,
+        'accuracyMeters': ?accuracyMeters,
+        'isWithinGeofence': ?isWithinGeofence,
       }),
     );
 

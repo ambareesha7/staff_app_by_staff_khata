@@ -98,3 +98,27 @@ class StaffAttendanceEntry {
     );
   }
 }
+
+class StaffPunchLog {
+  final bool isCheckIn;
+  final DateTime timestamp;
+  final String verifyType;
+  final String remarks;
+  final double? latitude;
+  final double? longitude;
+  final String? locationName;
+  final double? accuracyMeters;
+  final bool? isWithinGeofence;
+
+  const StaffPunchLog({
+    required this.isCheckIn,
+    required this.timestamp,
+    this.verifyType = '',
+    this.remarks = '',
+    this.latitude,
+    this.longitude,
+    this.locationName,
+    this.accuracyMeters,
+    this.isWithinGeofence,
+  });
+}

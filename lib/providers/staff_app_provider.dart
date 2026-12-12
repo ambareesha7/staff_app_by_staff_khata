@@ -7,6 +7,7 @@ import '../models/attendance_entry.dart';
 import '../models/salary_slip_model.dart';
 import '../models/staff_profile.dart';
 import '../services/face_recognition_service.dart';
+import '../services/location_service.dart';
 import '../services/staff_api_service.dart';
 
 final staffApiServiceProvider = Provider<StaffApiService>((ref) {
@@ -18,20 +19,6 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   ref.onDispose(db.close);
   return db;
 });
-
-class StaffPunchLog {
-  final bool isCheckIn;
-  final DateTime timestamp;
-  final String verifyType;
-  final String remarks;
-
-  const StaffPunchLog({
-    required this.isCheckIn,
-    required this.timestamp,
-    this.verifyType = '',
-    this.remarks = '',
-  });
-}
 
 class StaffAppState {
   final String serverBaseUrl;
@@ -213,6 +200,10 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
     try {
       final cached = await _db.loadCachedSession();
       if (cached == null || _hasUserMutated || !ref.mounted) return;
+      final cachedLogs = cached.profile != null
+          ? await _db.loadPunchLogs(cached.profile!.employeeId)
+          : const <StaffPunchLog>[];
+      if (_hasUserMutated || !ref.mounted) return;
       state = state.copyWith(
         serverBaseUrl: cached.serverBaseUrl,
         authToken: cached.authToken,
@@ -226,6 +217,7 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
         advances: cached.advances,
         documents: cached.documents,
         leaveRequests: cached.leaveRequests,
+        punchLogs: cachedLogs,
       );
     } catch (_) {
       // Ignore cache read failures so the user can still sign in normally.
@@ -471,6 +463,7 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
     required bool isCheckIn,
     String remarks = '',
     FaceVerificationResult? faceResult,
+    StaffLocationData? location,
   }) async {
     final prof = state.profile;
     if (prof == null) {
@@ -520,6 +513,11 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
               faceImageBase64: faceResult?.imageBase64,
               verifyType:
                   isFaceVerified ? 'Face Recognition' : 'App Punch',
+              latitude: location?.latitude,
+              longitude: location?.longitude,
+              locationName: location?.locationName,
+              accuracyMeters: location?.accuracyMeters,
+              isWithinGeofence: location?.isWithinGeofence,
             );
 
       final updated = List<StaffAttendanceEntry>.from(state.attendance);
@@ -558,12 +556,21 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
             ? entry.verifyType
             : (isFaceVerified ? 'Face Recognition' : 'App Punch'),
         remarks: remarks.trim(),
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+        locationName: location?.locationName,
+        accuracyMeters: location?.accuracyMeters,
+        isWithinGeofence: location?.isWithinGeofence,
       );
       state = state.copyWith(
         attendance: updated,
         punchLogs: [...state.todayPunchLogs, newLog],
       );
       await _db.upsertAttendanceEntry(persistedEntry);
+      await _db.insertPunchLog(
+        employeeId: prof.employeeId,
+        log: newLog,
+      );
       return entry;
     } finally {
       state = state.copyWith(isBusy: false);

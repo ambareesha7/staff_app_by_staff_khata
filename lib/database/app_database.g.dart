@@ -4949,6 +4949,682 @@ class EnrolledFacesCompanion extends UpdateCompanion<EnrolledFace> {
   }
 }
 
+class $PunchLogsTable extends PunchLogs
+    with TableInfo<$PunchLogsTable, PunchLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PunchLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
+    'employeeId',
+  );
+  @override
+  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
+    'employee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isCheckInMeta = const VerificationMeta(
+    'isCheckIn',
+  );
+  @override
+  late final GeneratedColumn<bool> isCheckIn = GeneratedColumn<bool>(
+    'is_check_in',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_check_in" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verifyTypeMeta = const VerificationMeta(
+    'verifyType',
+  );
+  @override
+  late final GeneratedColumn<String> verifyType = GeneratedColumn<String>(
+    'verify_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _remarksMeta = const VerificationMeta(
+    'remarks',
+  );
+  @override
+  late final GeneratedColumn<String> remarks = GeneratedColumn<String>(
+    'remarks',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _locationNameMeta = const VerificationMeta(
+    'locationName',
+  );
+  @override
+  late final GeneratedColumn<String> locationName = GeneratedColumn<String>(
+    'location_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accuracyMetersMeta = const VerificationMeta(
+    'accuracyMeters',
+  );
+  @override
+  late final GeneratedColumn<double> accuracyMeters = GeneratedColumn<double>(
+    'accuracy_meters',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isWithinGeofenceMeta = const VerificationMeta(
+    'isWithinGeofence',
+  );
+  @override
+  late final GeneratedColumn<bool> isWithinGeofence = GeneratedColumn<bool>(
+    'is_within_geofence',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_within_geofence" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    employeeId,
+    isCheckIn,
+    timestamp,
+    verifyType,
+    remarks,
+    latitude,
+    longitude,
+    locationName,
+    accuracyMeters,
+    isWithinGeofence,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'punch_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PunchLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('employee_id')) {
+      context.handle(
+        _employeeIdMeta,
+        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_employeeIdMeta);
+    }
+    if (data.containsKey('is_check_in')) {
+      context.handle(
+        _isCheckInMeta,
+        isCheckIn.isAcceptableOrUnknown(data['is_check_in']!, _isCheckInMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isCheckInMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    if (data.containsKey('verify_type')) {
+      context.handle(
+        _verifyTypeMeta,
+        verifyType.isAcceptableOrUnknown(data['verify_type']!, _verifyTypeMeta),
+      );
+    }
+    if (data.containsKey('remarks')) {
+      context.handle(
+        _remarksMeta,
+        remarks.isAcceptableOrUnknown(data['remarks']!, _remarksMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
+    if (data.containsKey('location_name')) {
+      context.handle(
+        _locationNameMeta,
+        locationName.isAcceptableOrUnknown(
+          data['location_name']!,
+          _locationNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('accuracy_meters')) {
+      context.handle(
+        _accuracyMetersMeta,
+        accuracyMeters.isAcceptableOrUnknown(
+          data['accuracy_meters']!,
+          _accuracyMetersMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_within_geofence')) {
+      context.handle(
+        _isWithinGeofenceMeta,
+        isWithinGeofence.isAcceptableOrUnknown(
+          data['is_within_geofence']!,
+          _isWithinGeofenceMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PunchLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PunchLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      employeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_id'],
+      )!,
+      isCheckIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_check_in'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+      verifyType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}verify_type'],
+      )!,
+      remarks: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remarks'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
+      locationName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_name'],
+      ),
+      accuracyMeters: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}accuracy_meters'],
+      ),
+      isWithinGeofence: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_within_geofence'],
+      ),
+    );
+  }
+
+  @override
+  $PunchLogsTable createAlias(String alias) {
+    return $PunchLogsTable(attachedDatabase, alias);
+  }
+}
+
+class PunchLog extends DataClass implements Insertable<PunchLog> {
+  final int id;
+  final String employeeId;
+  final bool isCheckIn;
+  final DateTime timestamp;
+  final String verifyType;
+  final String remarks;
+  final double? latitude;
+  final double? longitude;
+  final String? locationName;
+  final double? accuracyMeters;
+  final bool? isWithinGeofence;
+  const PunchLog({
+    required this.id,
+    required this.employeeId,
+    required this.isCheckIn,
+    required this.timestamp,
+    required this.verifyType,
+    required this.remarks,
+    this.latitude,
+    this.longitude,
+    this.locationName,
+    this.accuracyMeters,
+    this.isWithinGeofence,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['employee_id'] = Variable<String>(employeeId);
+    map['is_check_in'] = Variable<bool>(isCheckIn);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    map['verify_type'] = Variable<String>(verifyType);
+    map['remarks'] = Variable<String>(remarks);
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
+    if (!nullToAbsent || locationName != null) {
+      map['location_name'] = Variable<String>(locationName);
+    }
+    if (!nullToAbsent || accuracyMeters != null) {
+      map['accuracy_meters'] = Variable<double>(accuracyMeters);
+    }
+    if (!nullToAbsent || isWithinGeofence != null) {
+      map['is_within_geofence'] = Variable<bool>(isWithinGeofence);
+    }
+    return map;
+  }
+
+  PunchLogsCompanion toCompanion(bool nullToAbsent) {
+    return PunchLogsCompanion(
+      id: Value(id),
+      employeeId: Value(employeeId),
+      isCheckIn: Value(isCheckIn),
+      timestamp: Value(timestamp),
+      verifyType: Value(verifyType),
+      remarks: Value(remarks),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
+      locationName: locationName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(locationName),
+      accuracyMeters: accuracyMeters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accuracyMeters),
+      isWithinGeofence: isWithinGeofence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isWithinGeofence),
+    );
+  }
+
+  factory PunchLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PunchLog(
+      id: serializer.fromJson<int>(json['id']),
+      employeeId: serializer.fromJson<String>(json['employeeId']),
+      isCheckIn: serializer.fromJson<bool>(json['isCheckIn']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      verifyType: serializer.fromJson<String>(json['verifyType']),
+      remarks: serializer.fromJson<String>(json['remarks']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
+      locationName: serializer.fromJson<String?>(json['locationName']),
+      accuracyMeters: serializer.fromJson<double?>(json['accuracyMeters']),
+      isWithinGeofence: serializer.fromJson<bool?>(json['isWithinGeofence']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'employeeId': serializer.toJson<String>(employeeId),
+      'isCheckIn': serializer.toJson<bool>(isCheckIn),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+      'verifyType': serializer.toJson<String>(verifyType),
+      'remarks': serializer.toJson<String>(remarks),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
+      'locationName': serializer.toJson<String?>(locationName),
+      'accuracyMeters': serializer.toJson<double?>(accuracyMeters),
+      'isWithinGeofence': serializer.toJson<bool?>(isWithinGeofence),
+    };
+  }
+
+  PunchLog copyWith({
+    int? id,
+    String? employeeId,
+    bool? isCheckIn,
+    DateTime? timestamp,
+    String? verifyType,
+    String? remarks,
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
+    Value<String?> locationName = const Value.absent(),
+    Value<double?> accuracyMeters = const Value.absent(),
+    Value<bool?> isWithinGeofence = const Value.absent(),
+  }) => PunchLog(
+    id: id ?? this.id,
+    employeeId: employeeId ?? this.employeeId,
+    isCheckIn: isCheckIn ?? this.isCheckIn,
+    timestamp: timestamp ?? this.timestamp,
+    verifyType: verifyType ?? this.verifyType,
+    remarks: remarks ?? this.remarks,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
+    locationName: locationName.present ? locationName.value : this.locationName,
+    accuracyMeters: accuracyMeters.present
+        ? accuracyMeters.value
+        : this.accuracyMeters,
+    isWithinGeofence: isWithinGeofence.present
+        ? isWithinGeofence.value
+        : this.isWithinGeofence,
+  );
+  PunchLog copyWithCompanion(PunchLogsCompanion data) {
+    return PunchLog(
+      id: data.id.present ? data.id.value : this.id,
+      employeeId: data.employeeId.present
+          ? data.employeeId.value
+          : this.employeeId,
+      isCheckIn: data.isCheckIn.present ? data.isCheckIn.value : this.isCheckIn,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      verifyType: data.verifyType.present
+          ? data.verifyType.value
+          : this.verifyType,
+      remarks: data.remarks.present ? data.remarks.value : this.remarks,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      locationName: data.locationName.present
+          ? data.locationName.value
+          : this.locationName,
+      accuracyMeters: data.accuracyMeters.present
+          ? data.accuracyMeters.value
+          : this.accuracyMeters,
+      isWithinGeofence: data.isWithinGeofence.present
+          ? data.isWithinGeofence.value
+          : this.isWithinGeofence,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PunchLog(')
+          ..write('id: $id, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('isCheckIn: $isCheckIn, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('verifyType: $verifyType, ')
+          ..write('remarks: $remarks, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('locationName: $locationName, ')
+          ..write('accuracyMeters: $accuracyMeters, ')
+          ..write('isWithinGeofence: $isWithinGeofence')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    employeeId,
+    isCheckIn,
+    timestamp,
+    verifyType,
+    remarks,
+    latitude,
+    longitude,
+    locationName,
+    accuracyMeters,
+    isWithinGeofence,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PunchLog &&
+          other.id == this.id &&
+          other.employeeId == this.employeeId &&
+          other.isCheckIn == this.isCheckIn &&
+          other.timestamp == this.timestamp &&
+          other.verifyType == this.verifyType &&
+          other.remarks == this.remarks &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.locationName == this.locationName &&
+          other.accuracyMeters == this.accuracyMeters &&
+          other.isWithinGeofence == this.isWithinGeofence);
+}
+
+class PunchLogsCompanion extends UpdateCompanion<PunchLog> {
+  final Value<int> id;
+  final Value<String> employeeId;
+  final Value<bool> isCheckIn;
+  final Value<DateTime> timestamp;
+  final Value<String> verifyType;
+  final Value<String> remarks;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
+  final Value<String?> locationName;
+  final Value<double?> accuracyMeters;
+  final Value<bool?> isWithinGeofence;
+  const PunchLogsCompanion({
+    this.id = const Value.absent(),
+    this.employeeId = const Value.absent(),
+    this.isCheckIn = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.verifyType = const Value.absent(),
+    this.remarks = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.accuracyMeters = const Value.absent(),
+    this.isWithinGeofence = const Value.absent(),
+  });
+  PunchLogsCompanion.insert({
+    this.id = const Value.absent(),
+    required String employeeId,
+    required bool isCheckIn,
+    required DateTime timestamp,
+    this.verifyType = const Value.absent(),
+    this.remarks = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.accuracyMeters = const Value.absent(),
+    this.isWithinGeofence = const Value.absent(),
+  }) : employeeId = Value(employeeId),
+       isCheckIn = Value(isCheckIn),
+       timestamp = Value(timestamp);
+  static Insertable<PunchLog> custom({
+    Expression<int>? id,
+    Expression<String>? employeeId,
+    Expression<bool>? isCheckIn,
+    Expression<DateTime>? timestamp,
+    Expression<String>? verifyType,
+    Expression<String>? remarks,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<String>? locationName,
+    Expression<double>? accuracyMeters,
+    Expression<bool>? isWithinGeofence,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (employeeId != null) 'employee_id': employeeId,
+      if (isCheckIn != null) 'is_check_in': isCheckIn,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (verifyType != null) 'verify_type': verifyType,
+      if (remarks != null) 'remarks': remarks,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (locationName != null) 'location_name': locationName,
+      if (accuracyMeters != null) 'accuracy_meters': accuracyMeters,
+      if (isWithinGeofence != null) 'is_within_geofence': isWithinGeofence,
+    });
+  }
+
+  PunchLogsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? employeeId,
+    Value<bool>? isCheckIn,
+    Value<DateTime>? timestamp,
+    Value<String>? verifyType,
+    Value<String>? remarks,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
+    Value<String?>? locationName,
+    Value<double?>? accuracyMeters,
+    Value<bool?>? isWithinGeofence,
+  }) {
+    return PunchLogsCompanion(
+      id: id ?? this.id,
+      employeeId: employeeId ?? this.employeeId,
+      isCheckIn: isCheckIn ?? this.isCheckIn,
+      timestamp: timestamp ?? this.timestamp,
+      verifyType: verifyType ?? this.verifyType,
+      remarks: remarks ?? this.remarks,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      locationName: locationName ?? this.locationName,
+      accuracyMeters: accuracyMeters ?? this.accuracyMeters,
+      isWithinGeofence: isWithinGeofence ?? this.isWithinGeofence,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (employeeId.present) {
+      map['employee_id'] = Variable<String>(employeeId.value);
+    }
+    if (isCheckIn.present) {
+      map['is_check_in'] = Variable<bool>(isCheckIn.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (verifyType.present) {
+      map['verify_type'] = Variable<String>(verifyType.value);
+    }
+    if (remarks.present) {
+      map['remarks'] = Variable<String>(remarks.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (locationName.present) {
+      map['location_name'] = Variable<String>(locationName.value);
+    }
+    if (accuracyMeters.present) {
+      map['accuracy_meters'] = Variable<double>(accuracyMeters.value);
+    }
+    if (isWithinGeofence.present) {
+      map['is_within_geofence'] = Variable<bool>(isWithinGeofence.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PunchLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('isCheckIn: $isCheckIn, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('verifyType: $verifyType, ')
+          ..write('remarks: $remarks, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('locationName: $locationName, ')
+          ..write('accuracyMeters: $accuracyMeters, ')
+          ..write('isWithinGeofence: $isWithinGeofence')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4961,6 +5637,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StaffDocumentsTable staffDocuments = $StaffDocumentsTable(this);
   late final $LeaveRequestsTable leaveRequests = $LeaveRequestsTable(this);
   late final $EnrolledFacesTable enrolledFaces = $EnrolledFacesTable(this);
+  late final $PunchLogsTable punchLogs = $PunchLogsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4974,6 +5651,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     staffDocuments,
     leaveRequests,
     enrolledFaces,
+    punchLogs,
   ];
 }
 
@@ -7521,6 +8199,325 @@ typedef $$EnrolledFacesTableProcessedTableManager =
       EnrolledFace,
       PrefetchHooks Function()
     >;
+typedef $$PunchLogsTableCreateCompanionBuilder = PunchLogsCompanion Function({
+  Value<int> id,
+  required String employeeId,
+  required bool isCheckIn,
+  required DateTime timestamp,
+  Value<String> verifyType,
+  Value<String> remarks,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<String?> locationName,
+  Value<double?> accuracyMeters,
+  Value<bool?> isWithinGeofence,
+});
+typedef $$PunchLogsTableUpdateCompanionBuilder = PunchLogsCompanion Function({
+  Value<int> id,
+  Value<String> employeeId,
+  Value<bool> isCheckIn,
+  Value<DateTime> timestamp,
+  Value<String> verifyType,
+  Value<String> remarks,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<String?> locationName,
+  Value<double?> accuracyMeters,
+  Value<bool?> isWithinGeofence,
+});
+
+class $$PunchLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $PunchLogsTable> {
+  $$PunchLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCheckIn => $composableBuilder(
+    column: $table.isCheckIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get verifyType => $composableBuilder(
+    column: $table.verifyType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remarks => $composableBuilder(
+    column: $table.remarks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get accuracyMeters => $composableBuilder(
+    column: $table.accuracyMeters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isWithinGeofence => $composableBuilder(
+    column: $table.isWithinGeofence,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PunchLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PunchLogsTable> {
+  $$PunchLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isCheckIn => $composableBuilder(
+    column: $table.isCheckIn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get verifyType => $composableBuilder(
+    column: $table.verifyType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remarks => $composableBuilder(
+    column: $table.remarks,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get accuracyMeters => $composableBuilder(
+    column: $table.accuracyMeters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isWithinGeofence => $composableBuilder(
+    column: $table.isWithinGeofence,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PunchLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PunchLogsTable> {
+  $$PunchLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isCheckIn =>
+      $composableBuilder(column: $table.isCheckIn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<String> get verifyType => $composableBuilder(
+    column: $table.verifyType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remarks =>
+      $composableBuilder(column: $table.remarks, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get accuracyMeters => $composableBuilder(
+    column: $table.accuracyMeters,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isWithinGeofence => $composableBuilder(
+    column: $table.isWithinGeofence,
+    builder: (column) => column,
+  );
+}
+
+class $$PunchLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PunchLogsTable,
+          PunchLog,
+          $$PunchLogsTableFilterComposer,
+          $$PunchLogsTableOrderingComposer,
+          $$PunchLogsTableAnnotationComposer,
+          $$PunchLogsTableCreateCompanionBuilder,
+          $$PunchLogsTableUpdateCompanionBuilder,
+          (PunchLog, BaseReferences<_$AppDatabase, $PunchLogsTable, PunchLog>),
+          PunchLog,
+          PrefetchHooks Function()
+        > {
+  $$PunchLogsTableTableManager(_$AppDatabase db, $PunchLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PunchLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PunchLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PunchLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> employeeId = const Value.absent(),
+                Value<bool> isCheckIn = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<String> verifyType = const Value.absent(),
+                Value<String> remarks = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<String?> locationName = const Value.absent(),
+                Value<double?> accuracyMeters = const Value.absent(),
+                Value<bool?> isWithinGeofence = const Value.absent(),
+              }) => PunchLogsCompanion(
+                id: id,
+                employeeId: employeeId,
+                isCheckIn: isCheckIn,
+                timestamp: timestamp,
+                verifyType: verifyType,
+                remarks: remarks,
+                latitude: latitude,
+                longitude: longitude,
+                locationName: locationName,
+                accuracyMeters: accuracyMeters,
+                isWithinGeofence: isWithinGeofence,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String employeeId,
+                required bool isCheckIn,
+                required DateTime timestamp,
+                Value<String> verifyType = const Value.absent(),
+                Value<String> remarks = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<String?> locationName = const Value.absent(),
+                Value<double?> accuracyMeters = const Value.absent(),
+                Value<bool?> isWithinGeofence = const Value.absent(),
+              }) => PunchLogsCompanion.insert(
+                id: id,
+                employeeId: employeeId,
+                isCheckIn: isCheckIn,
+                timestamp: timestamp,
+                verifyType: verifyType,
+                remarks: remarks,
+                latitude: latitude,
+                longitude: longitude,
+                locationName: locationName,
+                accuracyMeters: accuracyMeters,
+                isWithinGeofence: isWithinGeofence,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PunchLogsTable, PunchLog>(table),
+                  BaseReferences<_$AppDatabase, $PunchLogsTable, PunchLog>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PunchLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PunchLogsTable,
+      PunchLog,
+      $$PunchLogsTableFilterComposer,
+      $$PunchLogsTableOrderingComposer,
+      $$PunchLogsTableAnnotationComposer,
+      $$PunchLogsTableCreateCompanionBuilder,
+      $$PunchLogsTableUpdateCompanionBuilder,
+      (PunchLog, BaseReferences<_$AppDatabase, $PunchLogsTable, PunchLog>),
+      PunchLog,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7541,4 +8538,6 @@ class $AppDatabaseManager {
       $$LeaveRequestsTableTableManager(_db, _db.leaveRequests);
   $$EnrolledFacesTableTableManager get enrolledFaces =>
       $$EnrolledFacesTableTableManager(_db, _db.enrolledFaces);
+  $$PunchLogsTableTableManager get punchLogs =>
+      $$PunchLogsTableTableManager(_db, _db.punchLogs);
 }

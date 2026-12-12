@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../providers/staff_app_provider.dart';
 import '../services/face_recognition_service.dart';
+import '../services/location_service.dart';
 import '../theme/app_colors.dart';
 
 typedef FaceCheckInOutcome = ({
   String remarks,
   FaceVerificationResult faceResult,
+  StaffLocationData? location,
 });
 
 class FaceCheckInScreen extends ConsumerStatefulWidget {
@@ -30,6 +32,7 @@ class _FaceCheckInScreenState extends ConsumerState<FaceCheckInScreen> {
   bool _isProcessing = false;
   String? _cameraError;
   FaceVerificationResult? _lastResult;
+  StaffLocationData? _location;
 
   @override
   void initState() {
@@ -39,6 +42,11 @@ class _FaceCheckInScreenState extends ConsumerState<FaceCheckInScreen> {
 
   Future<void> _init() async {
     try {
+      final locService = ref.read(locationServiceProvider);
+      _location = LocationService.isLocationSupported
+          ? await locService.getCurrentLocation()
+          : locService.simulateDemoLocation();
+
       _enrolledSignature = await ref
           .read(staffAppProvider.notifier)
           .loadEnrolledFaceSignature();
@@ -310,6 +318,7 @@ class _FaceCheckInScreenState extends ConsumerState<FaceCheckInScreen> {
                             (
                               remarks: _remarksController.text.trim(),
                               faceResult: _lastResult!,
+                              location: _location,
                             ),
                           )
                       : null,
@@ -357,6 +366,37 @@ class _FaceCheckInScreenState extends ConsumerState<FaceCheckInScreen> {
             ),
           ],
           const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _location != null
+                      ? Icons.location_on_rounded
+                      : Icons.location_searching_rounded,
+                  size: 18,
+                  color: _location != null
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _location != null
+                        ? 'Location: ${_location!.displayLocation}'
+                            '${_location!.accuracyMeters != null ? " (±${_location!.accuracyMeters!.toStringAsFixed(0)}m)" : ""}'
+                        : 'Location unavailable (GPS permission needed on device)',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _remarksController,
             decoration: const InputDecoration(

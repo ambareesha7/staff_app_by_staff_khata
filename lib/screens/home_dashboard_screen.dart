@@ -27,6 +27,7 @@ class HomeDashboardScreen extends ConsumerWidget {
             isCheckIn: isCheckIn,
             remarks: outcome.remarks,
             faceResult: outcome.faceResult,
+            location: outcome.location,
           );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
@@ -263,13 +264,33 @@ class HomeDashboardScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              '${log.isCheckIn ? 'Check-In' : 'Check-Out'} · ${_fmtTimeWithSeconds(log.timestamp)}',
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${log.isCheckIn ? 'Check-In' : 'Check-Out'} · ${_fmtTimeWithSeconds(log.timestamp)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if ((log.locationName != null &&
+                                        log.locationName!.trim().isNotEmpty) ||
+                                    (log.latitude != null &&
+                                        log.longitude != null))
+                                  Text(
+                                    (log.locationName != null &&
+                                            log.locationName!
+                                                .trim()
+                                                .isNotEmpty)
+                                        ? log.locationName!.trim()
+                                        : '${log.latitude!.toStringAsFixed(4)}, ${log.longitude!.toStringAsFixed(4)}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                              ],
                             ),
                           ),
                           if (log.verifyType.isNotEmpty) ...[

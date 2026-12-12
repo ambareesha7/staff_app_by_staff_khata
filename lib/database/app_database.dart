@@ -36,22 +36,18 @@ typedef CachedPortalSnapshot = ({
     StaffDocuments,
     LeaveRequests,
     EnrolledFaces,
+    PunchLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(enrolledFaces);
-          }
-        },
       );
 
   static QueryExecutor _openConnection() {
@@ -435,7 +431,50 @@ class AppDatabase extends _$AppDatabase {
       await delete(advanceEntries).go();
       await delete(staffDocuments).go();
       await delete(leaveRequests).go();
+      await delete(punchLogs).go();
     });
+  }
+
+  Future<void> insertPunchLog({
+    required String employeeId,
+    required StaffPunchLog log,
+  }) async {
+    await into(punchLogs).insert(
+      PunchLogsCompanion.insert(
+        employeeId: employeeId,
+        isCheckIn: log.isCheckIn,
+        timestamp: log.timestamp,
+        verifyType: Value(log.verifyType),
+        remarks: Value(log.remarks),
+        latitude: Value(log.latitude),
+        longitude: Value(log.longitude),
+        locationName: Value(log.locationName),
+        accuracyMeters: Value(log.accuracyMeters),
+        isWithinGeofence: Value(log.isWithinGeofence),
+      ),
+    );
+  }
+
+  Future<List<StaffPunchLog>> loadPunchLogs(String employeeId) async {
+    final rows = await (select(punchLogs)
+          ..where((t) => t.employeeId.equals(employeeId))
+          ..orderBy([(t) => OrderingTerm.asc(t.timestamp)]))
+        .get();
+    return rows
+        .map(
+          (r) => StaffPunchLog(
+            isCheckIn: r.isCheckIn,
+            timestamp: r.timestamp,
+            verifyType: r.verifyType,
+            remarks: r.remarks,
+            latitude: r.latitude,
+            longitude: r.longitude,
+            locationName: r.locationName,
+            accuracyMeters: r.accuracyMeters,
+            isWithinGeofence: r.isWithinGeofence,
+          ),
+        )
+        .toList();
   }
 
   Future<List<double>?> loadEnrolledFaceSignature(String employeeId) async {

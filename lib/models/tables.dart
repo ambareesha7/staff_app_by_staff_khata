@@ -133,3 +133,17 @@ class EnrolledFaces extends Table {
   @override
   Set<Column> get primaryKey => {employeeId};
 }
+
+class PunchLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get employeeId => text()();
+  BoolColumn get isCheckIn => boolean()();
+  DateTimeColumn get timestamp => dateTime()();
+  TextColumn get verifyType => text().withDefault(const Constant(''))();
+  TextColumn get remarks => text().withDefault(const Constant(''))();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
+  TextColumn get locationName => text().nullable()();
+  RealColumn get accuracyMeters => real().nullable()();
+  BoolColumn get isWithinGeofence => boolean().nullable()();
+}
