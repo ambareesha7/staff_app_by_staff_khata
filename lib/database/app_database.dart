@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -33,13 +35,24 @@ typedef CachedPortalSnapshot = ({
     AdvanceEntries,
     StaffDocuments,
     LeaveRequests,
+    EnrolledFaces,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(enrolledFaces);
+          }
+        },
+      );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'staff_khata_staff.db');
@@ -423,5 +436,34 @@ class AppDatabase extends _$AppDatabase {
       await delete(staffDocuments).go();
       await delete(leaveRequests).go();
     });
+  }
+
+  Future<List<double>?> loadEnrolledFaceSignature(String employeeId) async {
+    final row = await (select(enrolledFaces)
+          ..where((t) => t.employeeId.equals(employeeId)))
+        .getSingleOrNull();
+    if (row == null) return null;
+    final decoded = jsonDecode(row.signatureJson);
+    if (decoded is! List) return null;
+    return decoded.whereType<num>().map((e) => e.toDouble()).toList();
+  }
+
+  Future<void> saveEnrolledFaceSignature(
+    String employeeId,
+    List<double> signature,
+  ) async {
+    await into(enrolledFaces).insertOnConflictUpdate(
+      EnrolledFacesCompanion.insert(
+        employeeId: employeeId,
+        signatureJson: jsonEncode(signature),
+        enrolledAt: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<void> deleteEnrolledFaceSignature(String employeeId) async {
+    await (delete(enrolledFaces)
+          ..where((t) => t.employeeId.equals(employeeId)))
+        .go();
   }
 }

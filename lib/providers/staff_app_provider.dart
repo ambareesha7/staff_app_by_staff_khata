@@ -6,6 +6,7 @@ import '../database/app_database.dart';
 import '../models/attendance_entry.dart';
 import '../models/salary_slip_model.dart';
 import '../models/staff_profile.dart';
+import '../services/face_recognition_service.dart';
 import '../services/staff_api_service.dart';
 
 final staffApiServiceProvider = Provider<StaffApiService>((ref) {
@@ -17,6 +18,20 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   ref.onDispose(db.close);
   return db;
 });
+
+class StaffPunchLog {
+  final bool isCheckIn;
+  final DateTime timestamp;
+  final String verifyType;
+  final String remarks;
+
+  const StaffPunchLog({
+    required this.isCheckIn,
+    required this.timestamp,
+    this.verifyType = '',
+    this.remarks = '',
+  });
+}
 
 class StaffAppState {
   final String serverBaseUrl;
@@ -31,6 +46,7 @@ class StaffAppState {
   final List<StaffAdvanceEntry> advances;
   final List<StaffDocument> documents;
   final List<StaffLeaveRequest> leaveRequests;
+  final List<StaffPunchLog> punchLogs;
 
   final bool isBusy;
   final DateTime? lastSyncedAt;
@@ -47,6 +63,7 @@ class StaffAppState {
     this.advances = const [],
     this.documents = const [],
     this.leaveRequests = const [],
+    this.punchLogs = const [],
     this.isBusy = false,
     this.lastSyncedAt,
   });
@@ -86,6 +103,58 @@ class StaffAppState {
     return null;
   }
 
+  List<StaffPunchLog> get todayPunchLogs {
+    final now = DateTime.now();
+    final logs = punchLogs
+        .where((l) =>
+            l.timestamp.year == now.year &&
+            l.timestamp.month == now.month &&
+            l.timestamp.day == now.day)
+        .toList()
+      ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+
+    if (logs.isNotEmpty) return logs;
+
+    final today = todayAttendance;
+    if (today == null) return const [];
+    final fallback = <StaffPunchLog>[];
+    if (today.checkInTime != null) {
+      fallback.add(StaffPunchLog(
+        isCheckIn: true,
+        timestamp: today.checkInTime!,
+        verifyType: today.verifyType,
+        remarks: today.remarks,
+      ));
+    }
+    if (today.checkOutTime != null) {
+      fallback.add(StaffPunchLog(
+        isCheckIn: false,
+        timestamp: today.checkOutTime!,
+        verifyType: today.verifyType,
+        remarks: today.remarks,
+      ));
+    }
+    fallback.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    return fallback;
+  }
+
+  Duration get todayTotalWorkDuration {
+    final logs = todayPunchLogs;
+    var total = Duration.zero;
+    DateTime? openCheckIn;
+    for (final log in logs) {
+      if (log.isCheckIn) {
+        openCheckIn ??= log.timestamp;
+      } else if (openCheckIn != null) {
+        if (log.timestamp.isAfter(openCheckIn)) {
+          total += log.timestamp.difference(openCheckIn);
+        }
+        openCheckIn = null;
+      }
+    }
+    return total;
+  }
+
   StaffAppState copyWith({
     String? serverBaseUrl,
     String? authToken,
@@ -99,6 +168,7 @@ class StaffAppState {
     List<StaffAdvanceEntry>? advances,
     List<StaffDocument>? documents,
     List<StaffLeaveRequest>? leaveRequests,
+    List<StaffPunchLog>? punchLogs,
     bool? isBusy,
     DateTime? lastSyncedAt,
     bool clearLastSyncedAt = false,
@@ -115,6 +185,7 @@ class StaffAppState {
       advances: advances ?? this.advances,
       documents: documents ?? this.documents,
       leaveRequests: leaveRequests ?? this.leaveRequests,
+      punchLogs: punchLogs ?? this.punchLogs,
       isBusy: isBusy ?? this.isBusy,
       lastSyncedAt:
           clearLastSyncedAt ? null : (lastSyncedAt ?? this.lastSyncedAt),
@@ -125,6 +196,7 @@ class StaffAppState {
 class StaffAppNotifier extends Notifier<StaffAppState> {
   static const demoServerUrl = 'demo://local';
   bool _hasUserMutated = false;
+  List<double>? _lastCheckInFaceSignature;
 
   bool get _isDemoSession => state.serverBaseUrl == demoServerUrl;
 
@@ -379,17 +451,51 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
     }
   }
 
+  Future<List<double>?> loadEnrolledFaceSignature() async {
+    if (_lastCheckInFaceSignature != null) {
+      return _lastCheckInFaceSignature;
+    }
+    final prof = state.profile;
+    if (prof == null) return null;
+    return _db.loadEnrolledFaceSignature(prof.employeeId);
+  }
+
+  Future<void> resetEnrolledFace() async {
+    _lastCheckInFaceSignature = null;
+    final prof = state.profile;
+    if (prof == null) return;
+    await _db.deleteEnrolledFaceSignature(prof.employeeId);
+  }
+
   Future<StaffAttendanceEntry> submitSelfPunch({
     required bool isCheckIn,
     String remarks = '',
+    FaceVerificationResult? faceResult,
   }) async {
     final prof = state.profile;
     if (prof == null) {
       throw const StaffApiException('Not logged in.');
     }
+    final isFaceVerified = faceResult != null && faceResult.verified;
+    if (!isCheckIn && !isFaceVerified) {
+      throw const StaffApiException(
+        'Face verification failed. Check-out requires matching the face used at check-in.',
+      );
+    }
+
     _hasUserMutated = true;
     state = state.copyWith(isBusy: true);
     try {
+      if (isCheckIn && isFaceVerified && faceResult.signature != null) {
+        _lastCheckInFaceSignature = faceResult.signature;
+        if (faceResult.isNewEnrollment) {
+          await _db.saveEnrolledFaceSignature(
+            prof.employeeId,
+            faceResult.signature!,
+          );
+        }
+      }
+
       final now = DateTime.now();
       final entry = _isDemoSession
           ? StaffAttendanceEntry(
@@ -400,7 +506,8 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
               checkOutTime: isCheckIn ? null : now,
               remarks: remarks,
               deviceName: 'Mobile App (Demo)',
-              verifyType: 'Self Punch',
+              verifyType:
+                  isFaceVerified ? 'Face Recognition' : 'Self Punch',
             )
           : await _apiService.submitPunch(
               baseUrl: state.serverBaseUrl,
@@ -408,6 +515,11 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
               isCheckIn: isCheckIn,
               remarks: remarks,
               authToken: state.authToken,
+              faceVerified: isFaceVerified,
+              faceMatchScore: faceResult?.matchScore,
+              faceImageBase64: faceResult?.imageBase64,
+              verifyType:
+                  isFaceVerified ? 'Face Recognition' : 'App Punch',
             );
 
       final updated = List<StaffAttendanceEntry>.from(state.attendance);
@@ -436,7 +548,21 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
         persistedEntry = entry;
         updated.insert(0, persistedEntry);
       }
-      state = state.copyWith(attendance: updated);
+      final punchTimestamp = isCheckIn
+          ? (entry.checkInTime ?? now)
+          : (entry.checkOutTime ?? now);
+      final newLog = StaffPunchLog(
+        isCheckIn: isCheckIn,
+        timestamp: punchTimestamp,
+        verifyType: entry.verifyType.isNotEmpty
+            ? entry.verifyType
+            : (isFaceVerified ? 'Face Recognition' : 'App Punch'),
+        remarks: remarks.trim(),
+      );
+      state = state.copyWith(
+        attendance: updated,
+        punchLogs: [...state.todayPunchLogs, newLog],
+      );
       await _db.upsertAttendanceEntry(persistedEntry);
       return entry;
     } finally {
@@ -488,6 +614,7 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
 
   void logout() {
     _hasUserMutated = true;
+    _lastCheckInFaceSignature = null;
     state = state.copyWith(
       clearProfile: true,
       authToken: '',
@@ -496,6 +623,7 @@ class StaffAppNotifier extends Notifier<StaffAppState> {
       advances: const [],
       documents: const [],
       leaveRequests: const [],
+      punchLogs: const [],
       clearLastSyncedAt: true,
     );
     unawaited(_db.clearSessionData());

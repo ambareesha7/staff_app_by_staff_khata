@@ -270,6 +270,25 @@ class ProfileAndDocsScreen extends ConsumerWidget {
                 _kvRow('Connected Server', app.serverBaseUrl),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
+                  onPressed: () async {
+                    await ref
+                        .read(staffAppProvider.notifier)
+                        .resetEnrolledFace();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Face enrollment cleared. Next check-in will re-enroll your face.',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.face_retouching_off_rounded),
+                  label: const Text('Reset Enrolled Face'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
                   onPressed: () => ref.read(staffAppProvider.notifier).logout(),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.absent,

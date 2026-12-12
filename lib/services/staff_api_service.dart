@@ -234,6 +234,10 @@ class StaffApiService {
     DateTime? timestamp,
     String remarks = '',
     String? authToken,
+    bool faceVerified = false,
+    double? faceMatchScore,
+    String? faceImageBase64,
+    String verifyType = 'App Punch',
   }) async {
     final ts = timestamp ?? DateTime.now();
     final uri = _endpoint(baseUrl, '/api/staff/punch');
@@ -246,6 +250,11 @@ class StaffApiService {
         'punchType': isCheckIn ? 'Check-In' : 'Check-Out',
         'timestamp': ts.toIso8601String(),
         'remarks': remarks.trim(),
+        'verifyType': verifyType,
+        'faceVerified': faceVerified,
+        'faceMatchScore': ?faceMatchScore,
+        if (faceImageBase64 != null && faceImageBase64.isNotEmpty)
+          'faceImageBase64': faceImageBase64,
       }),
     );
 

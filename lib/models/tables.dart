@@ -124,3 +124,12 @@ class LeaveRequests extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+class EnrolledFaces extends Table {
+  TextColumn get employeeId => text()();
+  TextColumn get signatureJson => text()();
+  DateTimeColumn get enrolledAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {employeeId};
+}

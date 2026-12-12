@@ -4671,6 +4671,284 @@ class LeaveRequestsCompanion extends UpdateCompanion<LeaveRequest> {
   }
 }
 
+class $EnrolledFacesTable extends EnrolledFaces
+    with TableInfo<$EnrolledFacesTable, EnrolledFace> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EnrolledFacesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
+    'employeeId',
+  );
+  @override
+  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
+    'employee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _signatureJsonMeta = const VerificationMeta(
+    'signatureJson',
+  );
+  @override
+  late final GeneratedColumn<String> signatureJson = GeneratedColumn<String>(
+    'signature_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enrolledAtMeta = const VerificationMeta(
+    'enrolledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> enrolledAt = GeneratedColumn<DateTime>(
+    'enrolled_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [employeeId, signatureJson, enrolledAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'enrolled_faces';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EnrolledFace> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('employee_id')) {
+      context.handle(
+        _employeeIdMeta,
+        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_employeeIdMeta);
+    }
+    if (data.containsKey('signature_json')) {
+      context.handle(
+        _signatureJsonMeta,
+        signatureJson.isAcceptableOrUnknown(
+          data['signature_json']!,
+          _signatureJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_signatureJsonMeta);
+    }
+    if (data.containsKey('enrolled_at')) {
+      context.handle(
+        _enrolledAtMeta,
+        enrolledAt.isAcceptableOrUnknown(data['enrolled_at']!, _enrolledAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enrolledAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {employeeId};
+  @override
+  EnrolledFace map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EnrolledFace(
+      employeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_id'],
+      )!,
+      signatureJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}signature_json'],
+      )!,
+      enrolledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}enrolled_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EnrolledFacesTable createAlias(String alias) {
+    return $EnrolledFacesTable(attachedDatabase, alias);
+  }
+}
+
+class EnrolledFace extends DataClass implements Insertable<EnrolledFace> {
+  final String employeeId;
+  final String signatureJson;
+  final DateTime enrolledAt;
+  const EnrolledFace({
+    required this.employeeId,
+    required this.signatureJson,
+    required this.enrolledAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['employee_id'] = Variable<String>(employeeId);
+    map['signature_json'] = Variable<String>(signatureJson);
+    map['enrolled_at'] = Variable<DateTime>(enrolledAt);
+    return map;
+  }
+
+  EnrolledFacesCompanion toCompanion(bool nullToAbsent) {
+    return EnrolledFacesCompanion(
+      employeeId: Value(employeeId),
+      signatureJson: Value(signatureJson),
+      enrolledAt: Value(enrolledAt),
+    );
+  }
+
+  factory EnrolledFace.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EnrolledFace(
+      employeeId: serializer.fromJson<String>(json['employeeId']),
+      signatureJson: serializer.fromJson<String>(json['signatureJson']),
+      enrolledAt: serializer.fromJson<DateTime>(json['enrolledAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'employeeId': serializer.toJson<String>(employeeId),
+      'signatureJson': serializer.toJson<String>(signatureJson),
+      'enrolledAt': serializer.toJson<DateTime>(enrolledAt),
+    };
+  }
+
+  EnrolledFace copyWith({
+    String? employeeId,
+    String? signatureJson,
+    DateTime? enrolledAt,
+  }) => EnrolledFace(
+    employeeId: employeeId ?? this.employeeId,
+    signatureJson: signatureJson ?? this.signatureJson,
+    enrolledAt: enrolledAt ?? this.enrolledAt,
+  );
+  EnrolledFace copyWithCompanion(EnrolledFacesCompanion data) {
+    return EnrolledFace(
+      employeeId: data.employeeId.present
+          ? data.employeeId.value
+          : this.employeeId,
+      signatureJson: data.signatureJson.present
+          ? data.signatureJson.value
+          : this.signatureJson,
+      enrolledAt: data.enrolledAt.present
+          ? data.enrolledAt.value
+          : this.enrolledAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EnrolledFace(')
+          ..write('employeeId: $employeeId, ')
+          ..write('signatureJson: $signatureJson, ')
+          ..write('enrolledAt: $enrolledAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(employeeId, signatureJson, enrolledAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EnrolledFace &&
+          other.employeeId == this.employeeId &&
+          other.signatureJson == this.signatureJson &&
+          other.enrolledAt == this.enrolledAt);
+}
+
+class EnrolledFacesCompanion extends UpdateCompanion<EnrolledFace> {
+  final Value<String> employeeId;
+  final Value<String> signatureJson;
+  final Value<DateTime> enrolledAt;
+  final Value<int> rowid;
+  const EnrolledFacesCompanion({
+    this.employeeId = const Value.absent(),
+    this.signatureJson = const Value.absent(),
+    this.enrolledAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EnrolledFacesCompanion.insert({
+    required String employeeId,
+    required String signatureJson,
+    required DateTime enrolledAt,
+    this.rowid = const Value.absent(),
+  }) : employeeId = Value(employeeId),
+       signatureJson = Value(signatureJson),
+       enrolledAt = Value(enrolledAt);
+  static Insertable<EnrolledFace> custom({
+    Expression<String>? employeeId,
+    Expression<String>? signatureJson,
+    Expression<DateTime>? enrolledAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (employeeId != null) 'employee_id': employeeId,
+      if (signatureJson != null) 'signature_json': signatureJson,
+      if (enrolledAt != null) 'enrolled_at': enrolledAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EnrolledFacesCompanion copyWith({
+    Value<String>? employeeId,
+    Value<String>? signatureJson,
+    Value<DateTime>? enrolledAt,
+    Value<int>? rowid,
+  }) {
+    return EnrolledFacesCompanion(
+      employeeId: employeeId ?? this.employeeId,
+      signatureJson: signatureJson ?? this.signatureJson,
+      enrolledAt: enrolledAt ?? this.enrolledAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (employeeId.present) {
+      map['employee_id'] = Variable<String>(employeeId.value);
+    }
+    if (signatureJson.present) {
+      map['signature_json'] = Variable<String>(signatureJson.value);
+    }
+    if (enrolledAt.present) {
+      map['enrolled_at'] = Variable<DateTime>(enrolledAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EnrolledFacesCompanion(')
+          ..write('employeeId: $employeeId, ')
+          ..write('signatureJson: $signatureJson, ')
+          ..write('enrolledAt: $enrolledAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4682,6 +4960,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AdvanceEntriesTable advanceEntries = $AdvanceEntriesTable(this);
   late final $StaffDocumentsTable staffDocuments = $StaffDocumentsTable(this);
   late final $LeaveRequestsTable leaveRequests = $LeaveRequestsTable(this);
+  late final $EnrolledFacesTable enrolledFaces = $EnrolledFacesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4694,6 +4973,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     advanceEntries,
     staffDocuments,
     leaveRequests,
+    enrolledFaces,
   ];
 }
 
@@ -7064,6 +7344,183 @@ typedef $$LeaveRequestsTableProcessedTableManager =
       LeaveRequest,
       PrefetchHooks Function()
     >;
+typedef $$EnrolledFacesTableCreateCompanionBuilder =
+    EnrolledFacesCompanion Function({
+      required String employeeId,
+      required String signatureJson,
+      required DateTime enrolledAt,
+      Value<int> rowid,
+    });
+typedef $$EnrolledFacesTableUpdateCompanionBuilder =
+    EnrolledFacesCompanion Function({
+      Value<String> employeeId,
+      Value<String> signatureJson,
+      Value<DateTime> enrolledAt,
+      Value<int> rowid,
+    });
+
+class $$EnrolledFacesTableFilterComposer
+    extends Composer<_$AppDatabase, $EnrolledFacesTable> {
+  $$EnrolledFacesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get signatureJson => $composableBuilder(
+    column: $table.signatureJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get enrolledAt => $composableBuilder(
+    column: $table.enrolledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EnrolledFacesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EnrolledFacesTable> {
+  $$EnrolledFacesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get signatureJson => $composableBuilder(
+    column: $table.signatureJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get enrolledAt => $composableBuilder(
+    column: $table.enrolledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EnrolledFacesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EnrolledFacesTable> {
+  $$EnrolledFacesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get signatureJson => $composableBuilder(
+    column: $table.signatureJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get enrolledAt => $composableBuilder(
+    column: $table.enrolledAt,
+    builder: (column) => column,
+  );
+}
+
+class $$EnrolledFacesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EnrolledFacesTable,
+          EnrolledFace,
+          $$EnrolledFacesTableFilterComposer,
+          $$EnrolledFacesTableOrderingComposer,
+          $$EnrolledFacesTableAnnotationComposer,
+          $$EnrolledFacesTableCreateCompanionBuilder,
+          $$EnrolledFacesTableUpdateCompanionBuilder,
+          (
+            EnrolledFace,
+            BaseReferences<_$AppDatabase, $EnrolledFacesTable, EnrolledFace>,
+          ),
+          EnrolledFace,
+          PrefetchHooks Function()
+        > {
+  $$EnrolledFacesTableTableManager(_$AppDatabase db, $EnrolledFacesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EnrolledFacesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EnrolledFacesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EnrolledFacesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> employeeId = const Value.absent(),
+                Value<String> signatureJson = const Value.absent(),
+                Value<DateTime> enrolledAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EnrolledFacesCompanion(
+                employeeId: employeeId,
+                signatureJson: signatureJson,
+                enrolledAt: enrolledAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String employeeId,
+                required String signatureJson,
+                required DateTime enrolledAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EnrolledFacesCompanion.insert(
+                employeeId: employeeId,
+                signatureJson: signatureJson,
+                enrolledAt: enrolledAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EnrolledFacesTable, EnrolledFace>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $EnrolledFacesTable,
+                    EnrolledFace
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EnrolledFacesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EnrolledFacesTable,
+      EnrolledFace,
+      $$EnrolledFacesTableFilterComposer,
+      $$EnrolledFacesTableOrderingComposer,
+      $$EnrolledFacesTableAnnotationComposer,
+      $$EnrolledFacesTableCreateCompanionBuilder,
+      $$EnrolledFacesTableUpdateCompanionBuilder,
+      (
+        EnrolledFace,
+        BaseReferences<_$AppDatabase, $EnrolledFacesTable, EnrolledFace>,
+      ),
+      EnrolledFace,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7082,4 +7539,6 @@ class $AppDatabaseManager {
       $$StaffDocumentsTableTableManager(_db, _db.staffDocuments);
   $$LeaveRequestsTableTableManager get leaveRequests =>
       $$LeaveRequestsTableTableManager(_db, _db.leaveRequests);
+  $$EnrolledFacesTableTableManager get enrolledFaces =>
+      $$EnrolledFacesTableTableManager(_db, _db.enrolledFaces);
 }

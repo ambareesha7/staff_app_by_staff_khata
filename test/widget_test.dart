@@ -6,7 +6,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:staff_app_by_staff_khata/database/app_database.dart';
 import 'package:staff_app_by_staff_khata/main.dart';
 import 'package:staff_app_by_staff_khata/providers/staff_app_provider.dart';
+import 'package:staff_app_by_staff_khata/services/face_recognition_service.dart';
 import 'package:staff_app_by_staff_khata/services/staff_api_service.dart';
+
+class _MismatchOnCheckOutFaceService extends FaceRecognitionService {
+  @override
+  FaceVerificationResult simulateDemoVerification({
+    List<double>? enrolledSignature,
+    bool isCheckIn = true,
+  }) {
+    if (!isCheckIn) {
+      return const FaceVerificationResult(
+        verified: false,
+        matchScore: 0.71,
+        message:
+            'Face mismatch! Check-out face does not match the face used at check-in (71% match). Check-out is not allowed.',
+      );
+    }
+    return super.simulateDemoVerification(
+      enrolledSignature: enrolledSignature,
+      isCheckIn: isCheckIn,
+    );
+  }
+}
 
 void main() {
   testWidgets(
@@ -159,9 +181,17 @@ void main() {
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
-    // 2. Home Dashboard + Self Check-In + Leave Request
+    // 2. Home Dashboard + Self Check-In (Face Recognition) + Leave Request
     expect(find.text('Hello, Sneka'), findsOneWidget);
     await tester.tap(find.text('Check In'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulate Face Scan (Demo)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Check In Now'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Arrived on time');
     await tester.tap(find.text('Check In Now'));
@@ -262,8 +292,98 @@ void main() {
     expect(find.text('Hello, Rahul Sharma'), findsOneWidget);
     await tester.tap(find.text('Check In'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulate Face Scan (Demo)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Check In Now'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check In Now'));
     await tester.pumpAndSettle();
     expect(find.text('Checked in successfully!'), findsOneWidget);
+    final checkInBtn = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Check In'),
+    );
+    expect(checkInBtn.onPressed, isNull);
+
+    // Check out with matching face -> Check Out becomes disabled, Check In re-enabled
+    await tester.tap(find.text('Check Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulate Face Scan (Demo)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Check Out Now'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check Out Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked out successfully!'), findsOneWidget);
+
+    final checkInBtnAfterOut = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Check In'),
+    );
+    final checkOutBtnAfterOut = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Check Out'),
+    );
+    expect(checkInBtnAfterOut.onPressed, isNotNull);
+    expect(checkOutBtnAfterOut.onPressed, isNull);
+    expect(find.textContaining('Total Working Hours:'), findsOneWidget);
+    expect(find.text("Today's Punch Logs"), findsOneWidget);
+  });
+
+  testWidgets('Check-out is blocked when face does not match check-in face',
+      (WidgetTester tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final fakeFaceService = _MismatchOnCheckOutFaceService();
+    addTearDown(fakeFaceService.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          faceRecognitionServiceProvider.overrideWithValue(fakeFaceService),
+        ],
+        child: const StaffCompanionApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Continue with Demo Data'));
+    await tester.pumpAndSettle();
+
+    // Check in with person X face
+    await tester.tap(find.text('Check In'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulate Face Scan (Demo)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Check In Now'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check In Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in successfully!'), findsOneWidget);
+
+    // Attempt check-out with a different face
+    await tester.tap(find.text('Check Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulate Face Scan (Demo)'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Face mismatch! Check-out face does not match'),
+      findsWidgets,
+    );
+    final checkOutBtn = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Check Out Now'),
+    );
+    expect(checkOutBtn.onPressed, isNull);
   });
 }

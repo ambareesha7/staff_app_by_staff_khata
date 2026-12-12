@@ -4,6 +4,7 @@ import '../models/attendance_entry.dart';
 import '../models/salary_slip_model.dart';
 import '../providers/staff_app_provider.dart';
 import '../theme/app_colors.dart';
+import 'face_check_in_screen.dart';
 
 class HomeDashboardScreen extends ConsumerWidget {
   const HomeDashboardScreen({super.key});
@@ -13,29 +14,33 @@ class HomeDashboardScreen extends ConsumerWidget {
     WidgetRef ref,
     bool isCheckIn,
   ) async {
-    final remarks = await showDialog<String>(
-      context: context,
-      builder: (_) => _PunchConfirmDialog(isCheckIn: isCheckIn),
+    final outcome = await Navigator.of(context).push<FaceCheckInOutcome>(
+      MaterialPageRoute(
+        builder: (_) => FaceCheckInScreen(isCheckIn: isCheckIn),
+      ),
     );
 
-    if (remarks == null || !context.mounted) return;
+    if (outcome == null || !context.mounted) return;
 
     try {
       await ref.read(staffAppProvider.notifier).submitSelfPunch(
-        isCheckIn: isCheckIn,
-        remarks: remarks,
-      );
+            isCheckIn: isCheckIn,
+            remarks: outcome.remarks,
+            faceResult: outcome.faceResult,
+          );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isCheckIn
-                ? 'Checked in successfully!'
-                : 'Checked out successfully!',
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isCheckIn
+                  ? 'Checked in successfully!'
+                  : 'Checked out successfully!',
+            ),
+            behavior: SnackBarBehavior.floating,
           ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -96,6 +101,9 @@ class HomeDashboardScreen extends ConsumerWidget {
     final now = DateTime.now();
     final monthLogs = app.getAttendanceForMonth(now.year, now.month);
     final today = app.todayAttendance;
+    final isCurrentlyCheckedIn = today?.checkInTime != null &&
+        (today!.checkOutTime == null ||
+            today.checkInTime!.isAfter(today.checkOutTime!));
     final currency = app.currencySymbol;
 
     var presentCount = 0;
@@ -197,6 +205,13 @@ class HomeDashboardScreen extends ConsumerWidget {
                       'Check-Out: ${today?.checkOutTime != null ? _fmtTime(today!.checkOutTime!) : "--:--"}',
                       style: const TextStyle(fontSize: 13),
                     ),
+                    Text(
+                      'Total Working Hours: ${_fmtDuration(app.todayTotalWorkDuration)}${isCurrentlyCheckedIn ? " (Active)" : ""}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -205,19 +220,88 @@ class HomeDashboardScreen extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     ElevatedButton.icon(
-                      onPressed:
-                          app.isBusy ? null : () => _handlePunch(context, ref, true),
+                      onPressed: (app.isBusy || isCurrentlyCheckedIn)
+                          ? null
+                          : () => _handlePunch(context, ref, true),
                       icon: const Icon(Icons.login_rounded, size: 18),
                       label: const Text('Check In'),
                     ),
                     OutlinedButton.icon(
-                      onPressed:
-                          app.isBusy ? null : () => _handlePunch(context, ref, false),
+                      onPressed: (app.isBusy || !isCurrentlyCheckedIn)
+                          ? null
+                          : () => _handlePunch(context, ref, false),
                       icon: const Icon(Icons.logout_rounded, size: 18),
                       label: const Text('Check Out'),
                     ),
                   ],
                 ),
+                if (app.todayPunchLogs.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Divider(height: 1),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Today's Punch Logs",
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ...app.todayPunchLogs.map(
+                    (log) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(
+                            log.isCheckIn
+                                ? Icons.login_rounded
+                                : Icons.logout_rounded,
+                            size: 16,
+                            color: log.isCheckIn
+                                ? AppColors.present
+                                : AppColors.halfDay,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${log.isCheckIn ? 'Check-In' : 'Check-Out'} · ${_fmtTimeWithSeconds(log.timestamp)}',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (log.verifyType.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryContainer,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  log.verifyType,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -420,6 +504,15 @@ class HomeDashboardScreen extends ConsumerWidget {
   static String _fmtTime(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+  static String _fmtTimeWithSeconds(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+
+  static String _fmtDuration(Duration d) {
+    final hours = d.inHours;
+    final mins = d.inMinutes.remainder(60);
+    return '${hours}h ${mins.toString().padLeft(2, '0')}m';
+  }
+
   static String _fmtHours(double h) {
     final fixed = h.toStringAsFixed(2);
     if (fixed.endsWith('.00')) return fixed.substring(0, fixed.length - 3);
@@ -429,51 +522,6 @@ class HomeDashboardScreen extends ConsumerWidget {
 
   static String _fmtAmount(double v) =>
       v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2);
-}
-
-class _PunchConfirmDialog extends StatefulWidget {
-  final bool isCheckIn;
-
-  const _PunchConfirmDialog({required this.isCheckIn});
-
-  @override
-  State<_PunchConfirmDialog> createState() => _PunchConfirmDialogState();
-}
-
-class _PunchConfirmDialogState extends State<_PunchConfirmDialog> {
-  final TextEditingController _remarksController = TextEditingController();
-
-  @override
-  void dispose() {
-    _remarksController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.isCheckIn ? 'Confirm Check-In' : 'Confirm Check-Out'),
-      content: TextField(
-        controller: _remarksController,
-        decoration: const InputDecoration(
-          labelText: 'Remarks (Optional)',
-          hintText: 'e.g. On-site shift start',
-        ),
-        maxLines: 2,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () =>
-              Navigator.pop(context, _remarksController.text.trim()),
-          child: Text(widget.isCheckIn ? 'Check In Now' : 'Check Out Now'),
-        ),
-      ],
-    );
-  }
 }
 
 class _ApplyLeaveDialog extends StatefulWidget {
